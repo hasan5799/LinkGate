@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>LinkGate — WiFi Operator Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-sidebar: #f4f4f5;
+      --bg-page: #fafafa;
+      --bg-card: #ffffff;
+      --bg-raised: #f4f4f5;
+      --bg-hover: #ececee;
+      --border: rgba(23, 23, 23, 0.08);
+      --border-strong: rgba(23, 23, 23, 0.14);
+
+      --text-primary: #171717;
+      --text-secondary: #525252;
+      --text-muted: #737373;
+
+      --accent: #0d9488;
+      --accent-hover: #0f766e;
+      --accent-muted: rgba(13, 148, 136, 0.1);
+      --accent-ink: #ffffff;
+
+      --positive: #16a34a;
+      --positive-muted: rgba(22, 163, 74, 0.1);
+      --negative: #dc2626;
+      --negative-muted: rgba(220, 38, 38, 0.09);
+      --warning: #b45309;
+      --warning-muted: rgba(180, 83, 9, 0.1);
+
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.08);
+
+      --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 16px;
+
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --dur-fast: 140ms;
+      --dur-enter: 300ms;
+    }
+
+    html[data-theme="dark"] {
+      --bg-sidebar: #0f0f10;
+      --bg-page: #141415;
+      --bg-card: #19191b;
+      --bg-raised: #232325;
+      --bg-hover: #2a2a2d;
+      --border: rgba(237, 237, 237, 0.08);
+      --border-strong: rgba(237, 237, 237, 0.14);
+
+      --text-primary: #ededed;
+      --text-secondary: #a1a1a6;
+      --text-muted: #85858b;
+
+      --accent: #14b8a6;
+      --accent-hover: #2dd4bf;
+      --accent-muted: rgba(20, 184, 166, 0.14);
+      --accent-ink: #041d1b;
+
+      --positive: #4cc38a;
+      --positive-muted: rgba(76, 195, 138, 0.12);
+      --negative: #e5484d;
+      --negative-muted: rgba(229, 72, 77, 0.12);
+      --warning: #d9a036;
+      --warning-muted: rgba(217, 160, 54, 0.12);
+
+      --shadow-sm: none;
+      --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 20px;
+      font-weight: 400;
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .icon {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* Signature Live Status Dot */
+    .status-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .status-dot.online { background-color: var(--positive); }
+    .status-dot.accent { background-color: var(--accent); }
+    .status-dot.warning { background-color: var(--warning); }
+    .status-dot.danger { background-color: var(--negative); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: var(--radius-md);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1;
+      border: 1px solid transparent;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: color var(--dur-fast) var(--ease),
+                  background-color var(--dur-fast) var(--ease),
+                  border-color var(--dur-fast) var(--ease),
+                  transform var(--dur-fast) var(--ease);
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn:focus-visible, .input:focus-visible, .select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .btn-sm { height: 32px; padding: 0 12px; font-size: 13px; }
+    .btn-xs { height: 28px; padding: 0 10px; font-size: 12px; }
+
+    .btn-primary {
+      background-color: var(--text-primary);
+      color: var(--bg-card);
+    }
+    .btn-primary:hover { opacity: 0.9; }
+
+    .btn-accent {
+      background-color: var(--accent);
+      color: var(--accent-ink);
+    }
+    .btn-accent:hover { background-color: var(--accent-hover); }
+
+    .btn-secondary {
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-secondary:hover { background-color: var(--bg-raised); }
+
+    .btn-ghost {
+      background-color: transparent;
+      color: var(--text-secondary);
+    }
+    .btn-ghost:hover {
+      background-color: var(--bg-raised);
+      color: var(--text-primary);
+    }
+
+    .btn-danger {
+      background-color: var(--negative-muted);
+      color: var(--negative);
+      border-color: transparent;
+    }
+    .btn-danger:hover {
+      border-color: rgba(220, 38, 38, 0.25);
+    }
+
+    /* Form Controls */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .input, .select {
+      height: 40px;
+      width: 100%;
+      padding: 0 12px;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      box-shadow: var(--shadow-sm);
+      transition: border-color var(--dur-fast) var(--ease);
+    }
+
+    .input.mono { font-family: var(--font-mono); }
+    .input:focus, .select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .input::placeholder { color: var(--text-muted); }
+
+    /* Tags */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 24px;
+      padding: 0 8px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 500;
+      background-color: var(--bg-raised);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+    .tag-positive { background-color: var(--positive-muted); color: var(--positive); border-color: transparent; }
+    .tag-warning { background-color: var(--warning-muted); color: var(--warning); border-color: transparent; }
+    .tag-danger { background-color: var(--negative-muted); color: var(--negative); border-color: transparent; }
+    .tag-accent { background-color: var(--accent-muted); color: var(--accent); border-color: transparent; }
+
+    .keycap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 4px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    /* Switch */
+    .switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 40px;
+      height: 22px;
+      border-radius: 11px;
+      background-color: var(--bg-hover);
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+    }
+    .switch[aria-checked="true"] {
+      background-color: var(--accent);
+      border-color: var(--accent);
+    }
+    .switch-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background-color: #ffffff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+      transform: translateX(2px);
+      transition: transform var(--dur-fast) var(--ease);
+    }
+    .switch[aria-checked="true"] .switch-thumb {
+      transform: translateX(20px);
+    }
+
+    /* Shell */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 252px 1fr;
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background-color: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      height: 100dvh;
+    }
+
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 36px;
+      padding: 0 8px;
+      margin-bottom: 12px;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .brand-mark {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background-color: var(--text-primary);
+      color: var(--bg-card);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-section {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      padding: 0 10px;
+      margin-top: 24px;
+      margin-bottom: 8px;
+    }
+    .nav-section.first { margin-top: 8px; }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 400;
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+      transition: color var(--dur-fast) var(--ease),
+                  background-color var(--dur-fast) var(--ease),
+                  border-color var(--dur-fast) var(--ease);
+    }
+
+    .nav-item-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-item:hover {
+      color: var(--text-primary);
+      background-color: var(--bg-hover);
+    }
+
+    .nav-item.active {
+      color: var(--text-primary);
+      font-weight: 500;
+      background-color: var(--bg-card);
+      border-color: var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .nav-item.active .icon { color: var(--accent); }
+
+    .nav-count {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .sidebar-foot {
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .theme-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    /* Main Column */
+    .main-area {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      height: 60px;
+      padding: 0 32px;
+      border-bottom: 1px solid var(--border);
+      background-color: var(--bg-page);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .page-heading {
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .content-wrap {
+      width: 100%;
+      max-width: 1440px;
+      padding: 24px 32px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Stats Row — Numbers Only */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .stat-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .stat-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 32px;
+      line-height: 1;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .stat-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Overview 2/3 + 1/3 Layout */
+    .overview-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .overview-right-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .card-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .card-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .card-body { padding: 20px; }
+
+    /* Hardware Router Card (Moment #2) */
+    .router-card-body {
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .router-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .router-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .router-k { color: var(--text-muted); }
+    .router-v { color: var(--text-primary); font-weight: 500; }
+
+    /* Chart */
+    .chart-wrap {
+      height: 290px;
+      width: 100%;
+    }
+
+    .chart-legend {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+    }
+
+    /* Live Sessions List */
+    .session-list { display: flex; flex-direction: column; }
+
+    .session-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+    }
+    .session-row:last-child { border-bottom: none; }
+
+    .session-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .session-primary {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .session-secondary {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Tables */
+    .table-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    thead th {
+      padding: 10px 20px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      background-color: var(--bg-raised);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 12px 20px;
+      font-size: 13px;
+      color: var(--text-primary);
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background-color: var(--bg-page); }
+
+    .num-col { text-align: right; }
+
+    .row-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+
+    /* Setup & Settings */
+    .setup-grid, .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .kv-box {
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-page);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .kv-label { font-size: 12px; color: var(--text-muted); }
+    .kv-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-primary);
+      margin-top: 2px;
+      word-break: break-all;
+    }
+
+    .notice {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      line-height: 19px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-raised);
+      color: var(--text-secondary);
+    }
+    .notice-error {
+      background-color: var(--negative-muted);
+      border-color: rgba(220, 38, 38, 0.2);
+      color: var(--negative);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 460px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background-color: var(--bg-page);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .preset-btn {
+      height: 34px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-card);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color var(--dur-fast) var(--ease),
+                  background-color var(--dur-fast) var(--ease),
+                  border-color var(--dur-fast) var(--ease);
+    }
+    .preset-btn:hover { color: var(--text-primary); background-color: var(--bg-raised); }
+    .preset-btn.active {
+      background-color: var(--accent-muted);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      background-color: var(--text-primary);
+      color: var(--bg-card);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      z-index: 60;
+    }
+
+    @keyframes fadeRise {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .enter { animation: fadeRise var(--dur-enter) var(--ease) both; }
+
+    .hidden { display: none !important; }
+
+    /* Mobile Drawer */
+    .mobile-menu-btn, .sidebar-close-btn { display: none; }
+    .mobile-menu-btn { width: 36px; height: 36px; padding: 0; }
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.45);
+      z-index: 35;
+    }
+
+    @media (max-width: 1024px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .mobile-menu-btn, .sidebar-close-btn { display: inline-flex; }
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 268px;
+        z-index: 40;
+        transform: translateX(-100%);
+        transition: transform 240ms var(--ease);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-backdrop.open { display: block; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+      .overview-grid, .setup-grid, .settings-grid { grid-template-columns: 1fr; }
+      .topbar { padding: 0 16px; height: 56px; }
+      .content-wrap { padding: 16px 16px 40px; gap: 16px; }
+    }
+
+    @media (max-width: 640px) {
+      .input, .select { font-size: 16px; height: 44px; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .stat-card { padding: 14px; gap: 8px; }
+      .stat-value { font-size: 24px; }
+      .stat-label { font-size: 12px; }
+      .topbar-actions .hide-xs { display: none; }
+      .table-toolbar { flex-direction: column; align-items: stretch; padding: 12px 16px; }
+      .table-toolbar > div { max-width: 100% !important; flex-wrap: wrap; }
+      thead th, tbody td { padding: 10px 12px; white-space: nowrap; }
+      .card-head { flex-direction: column; align-items: flex-start; padding: 14px 16px; }
+      .card-body { padding: 14px 16px; }
+      .chart-wrap { height: 210px; }
+      .kv-box { flex-direction: column; align-items: flex-start; }
+      .kv-box .btn { width: 100%; }
+      .preset-grid { grid-template-columns: repeat(2, 1fr); }
+      .modal-backdrop { align-items: flex-end; padding: 0; }
+      .modal-panel { max-width: 100%; border-radius: var(--radius-xl) var(--radius-xl) 0 0; max-height: 90dvh; overflow-y: auto; }
+      .toast { left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); text-align: center; }
+    }
+
+    @media (max-width: 360px) {
+      .stats-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div>
+        <div class="sidebar-brand">
+          <div class="brand-left">
+            <span class="brand-mark">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+            </span>
+            <span>LinkGate</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span class="keycap">WR1500</span>
+            <button type="button" class="btn btn-ghost btn-xs sidebar-close-btn" id="closeSidebarBtn" aria-label="Close menu" style="padding: 0 6px;">
+              <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="nav-section first">Network</div>
+        <nav class="nav-list">
+          <button type="button" class="nav-item active" data-view="overview">
+            <span class="nav-item-left">
+              <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              <span>Overview</span>
+            </span>
+          </button>
+          <button type="button" class="nav-item" data-view="members">
+            <span class="nav-item-left">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <span>Members</span>
+            </span>
+            <span class="nav-count" id="navMemberCount">0</span>
+          </button>
+          <button type="button" class="nav-item" data-view="sessions">
+            <span class="nav-item-left">
+              <svg class="icon" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              <span>Sessions</span>
+            </span>
+            <span class="nav-count" id="navSessionCount">0</span>
+          </button>
+          <button type="button" class="nav-item" data-view="freelogs">
+            <span class="nav-item-left">
+              <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span>Free trials</span>
+            </span>
+            <span class="nav-count" id="navFreeCount">0</span>
+          </button>
+        </nav>
+
+        <div class="nav-section">Router &amp; system</div>
+        <nav class="nav-list">
+          <button type="button" class="nav-item" data-view="setup">
+            <span class="nav-item-left">
+              <svg class="icon" viewBox="0 0 24 24"><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 18h.01"/><path d="M10 18h.01"/><path d="M15 10v4"/><path d="M9 10v4"/></svg>
+              <span>Cudy setup</span>
+            </span>
+          </button>
+          <button type="button" class="nav-item" data-view="settings">
+            <span class="nav-item-left">
+              <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span>Settings</span>
+            </span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-foot">
+        <div class="theme-row">
+          <span style="display: flex; align-items: center; gap: 8px;">
+            <span class="status-dot online" id="radiusDot"></span>
+            <span>RADIUS UDP</span>
+          </span>
+          <span class="mono" style="font-size: 12px;" id="radiusPortText">:1812</span>
+        </div>
+        <button type="button" class="nav-item" id="themeToggleBtn">
+          <span class="nav-item-left">
+            <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            <span id="themeToggleLabel">Dark mode</span>
+          </span>
+        </button>
+        <button type="button" class="nav-item" id="logoutBtn">
+          <span class="nav-item-left">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span>Sign out</span>
+          </span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="btn btn-secondary mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu">
+            <svg class="icon" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <h1 class="page-heading" id="pageTitle">Overview</h1>
+        </div>
+        <div class="topbar-actions">
+          <a href="/portal" target="_blank" class="btn btn-secondary btn-sm">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            <span class="hide-xs">Open portal</span>
+          </a>
+          <button type="button" class="btn btn-primary btn-sm" id="openAddMemberBtn">
+            <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Add member</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content-wrap enter">
+        <!-- VIEW: OVERVIEW -->
+        <section id="view-overview" class="view-section" style="display: flex; flex-direction: column; gap: 20px;">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-label">Active connections</div>
+              <div class="stat-value" id="statActiveSessions">0</div>
+              <div class="stat-meta">Online right now</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Valid members</div>
+              <div class="stat-value" id="statActiveMembers">0</div>
+              <div class="stat-meta" id="statMembersMeta">0 total</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Free trials (24h)</div>
+              <div class="stat-value" id="statFree24h">0</div>
+              <div class="stat-meta" id="statCooldownsMeta">0 in cooldown</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-head-row">
+                <div class="stat-label">Free WiFi access</div>
+                <button type="button" class="switch" id="quickFreeToggle" role="switch" aria-checked="true" aria-label="Toggle Free WiFi">
+                  <span class="switch-thumb"></span>
+                </button>
+              </div>
+              <div class="stat-value" id="statFreeLimit">10m</div>
+              <div class="stat-meta" id="statFreePolicyMeta">2h cooldown</div>
+            </div>
+          </div>
+
+          <div class="overview-grid">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-title">24-hour connection activity</div>
+                  <div class="card-sub">Member logins and free trials grouped every 2 hours</div>
+                </div>
+                <div class="chart-legend">
+                  <span class="legend-item"><span class="legend-swatch" style="background: var(--accent);"></span>Free</span>
+                  <span class="legend-item"><span class="legend-swatch" style="background: var(--text-muted);"></span>Member</span>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="chart-wrap" id="activityChart"></div>
+              </div>
+            </div>
+
+            <div class="overview-right-stack">
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <div class="card-title">Gateway status</div>
+                    <div class="card-sub" id="telNetworkName">Happy Family WiFi</div>
+                  </div>
+                  <span class="tag tag-positive"><span class="status-dot online"></span>Live</span>
+                </div>
+                <div class="router-card-body">
+                  <div class="router-row">
+                    <span class="router-k">Router</span>
+                    <span class="router-v mono" id="telRouter">Cudy WR1500 · 192.168.10.1</span>
+                  </div>
+                  <div class="router-row">
+                    <span class="router-k">RADIUS auth</span>
+                    <span class="router-v mono" id="telRadiusStats">UDP 1812 · 0 reqs</span>
+                  </div>
+                  <div class="router-row">
+                    <span class="router-k">Last sync</span>
+                    <span class="router-v mono" id="telUpdatedAt">—</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <div class="card-title">Online right now</div>
+                    <div class="card-sub">Active WiFi sessions</div>
+                  </div>
+                  <button type="button" class="btn btn-ghost btn-xs" data-jump="sessions">View all</button>
+                </div>
+                <div class="session-list" id="overviewSessionsList"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: MEMBERS -->
+        <section id="view-members" class="view-section hidden">
+          <div class="card">
+            <div class="table-toolbar">
+              <div style="display: flex; align-items: center; gap: 10px; flex: 1; max-width: 440px;">
+                <input id="memberSearch" class="input" style="height: 36px;" type="search" placeholder="Search phone or name" />
+                <select id="memberFilter" class="select" style="height: 36px; width: 150px;">
+                  <option value="all">All status</option>
+                  <option value="active">Active</option>
+                  <option value="expired">Expired</option>
+                  <option value="lifetime">Lifetime</option>
+                  <option value="family">Family</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="addMemberTableBtn">Add member</button>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Phone number</th>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th>Device lock</th>
+                    <th>Validity</th>
+                    <th>Status</th>
+                    <th class="num-col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="membersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: SESSIONS -->
+        <section id="view-sessions" class="view-section hidden">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Session log</div>
+                <div class="card-sub">Active and recent connections from Captive Portal and Cudy RADIUS</div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="refreshSessionsBtn">Refresh</button>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Phone</th>
+                    <th>Type</th>
+                    <th>MAC / IP</th>
+                    <th>Started</th>
+                    <th>Expires</th>
+                    <th>Status</th>
+                    <th class="num-col">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="sessionsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: FREE LOGS -->
+        <section id="view-freelogs" class="view-section hidden">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Free trial &amp; cooldown tracker</div>
+                <div class="card-sub">Reset a cooldown entry to let a phone claim free WiFi early</div>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Phone</th>
+                    <th>MAC address</th>
+                    <th>Duration</th>
+                    <th>Started</th>
+                    <th>Cooldown status</th>
+                    <th class="num-col">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="freeLogsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: CUDY SETUP -->
+        <section id="view-setup" class="view-section hidden">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Cudy WR1500 Captive Portal configuration</div>
+                <div class="card-sub">Open cudy.net → General Settings → Captive Portal → Profile: Manual and copy these values</div>
+              </div>
+            </div>
+            <div class="card-body" style="display: flex; flex-direction: column; gap: 16px;">
+              <div class="notice">
+                Enable Guest Network on Cudy WR1500 and bind Captive Portal to the Guest interface so your main WiFi stays separate.
+              </div>
+              <div class="setup-grid" id="cudyConfigGrid"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: SETTINGS -->
+        <section id="view-settings" class="view-section hidden">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Portal, Free Trial &amp; RADIUS settings</div>
+                <div class="card-sub">Changes take effect immediately for new connections</div>
+              </div>
+            </div>
+            <form id="settingsForm" class="card-body" style="display: flex; flex-direction: column; gap: 20px;">
+              <div class="settings-grid">
+                <div class="field">
+                  <label class="label" for="setNetworkName">WiFi network display name</label>
+                  <input id="setNetworkName" class="input" type="text" required />
+                </div>
+
+                <div class="field">
+                  <label class="label">Free WiFi option</label>
+                  <div style="display: flex; align-items: center; gap: 12px; height: 40px;">
+                    <button type="button" class="switch" id="setFreeToggle" role="switch" aria-checked="true">
+                      <span class="switch-thumb"></span>
+                    </button>
+                    <span style="font-size: 13px; color: var(--text-secondary);" id="setFreeToggleLabel">Enabled for unregistered numbers</span>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="label" for="setFreeDuration">Free session duration (minutes)</label>
+                  <input id="setFreeDuration" class="input mono" type="number" min="1" max="240" required />
+                </div>
+
+                <div class="field">
+                  <label class="label" for="setFreeCooldown">Cooldown before next free session (hours)</label>
+                  <input id="setFreeCooldown" class="input mono" type="number" step="any" min="0.1" max="168" required />
+                </div>
+
+                <div class="field">
+                  <label class="label" for="setUamSecret">Cudy UAM Secret</label>
+                  <input id="setUamSecret" class="input mono" type="text" required />
+                </div>
+
+                <div class="field">
+                  <label class="label" for="setRadiusSecret">Cudy RADIUS Secret</label>
+                  <input id="setRadiusSecret" class="input mono" type="text" required />
+                </div>
+
+                <div class="field">
+                  <label class="label" for="setRouterIp">Cudy Router IP (for CoA disconnect)</label>
+                  <input id="setRouterIp" class="input mono" type="text" required />
+                </div>
+
+                <div class="field">
+                  <label class="label" for="setNewPassword">New admin password (leave blank to keep)</label>
+                  <input id="setNewPassword" class="input" type="password" placeholder="Min 6 characters" />
+                </div>
+              </div>
+
+              <div style="display: flex; justify-content: flex-end;">
+                <button type="submit" class="btn btn-accent">Save settings</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ADD MEMBER MODAL -->
+  <div class="modal-backdrop hidden" id="addMemberModal">
+    <div class="modal-panel enter">
+      <div class="modal-head">
+        <div class="card-title">Add WiFi member</div>
+        <button type="button" class="btn btn-ghost btn-xs" id="closeModalBtn">Close</button>
+      </div>
+      <form id="addMemberForm">
+        <div class="modal-body">
+          <div class="field">
+            <label class="label" for="mPhone">Phone number</label>
+            <input id="mPhone" class="input mono" type="tel" placeholder="017XXXXXXXX" required />
+          </div>
+          <div class="field">
+            <label class="label" for="mName">Member name or label</label>
+            <input id="mName" class="input" type="text" placeholder="e.g. Rahim - Room 2 or Amma" />
+          </div>
+          <div class="field">
+            <label class="label" for="mCategory">Category</label>
+            <select id="mCategory" class="select">
+              <option value="paid">Paid user</option>
+              <option value="family">Family member</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="label">Validity period</label>
+            <div class="preset-grid" id="durationPresets">
+              <button type="button" class="preset-btn active" data-months="1">1 month</button>
+              <button type="button" class="preset-btn" data-months="2">2 months</button>
+              <button type="button" class="preset-btn" data-months="3">3 months</button>
+              <button type="button" class="preset-btn" data-months="4">4 months</button>
+              <button type="button" class="preset-btn" data-months="6">6 months</button>
+              <button type="button" class="preset-btn" data-months="12">1 year</button>
+              <button type="button" class="preset-btn" data-lifetime="true" style="grid-column: span 2;">Lifetime</button>
+            </div>
+          </div>
+          <div id="addMemberError" class="notice notice-error hidden"></div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-secondary" id="cancelModalBtn">Cancel</button>
+          <button type="submit" class="btn btn-accent">Add member</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDIT MEMBER MODAL -->
+  <div class="modal-backdrop hidden" id="editMemberModal">
+    <div class="modal-panel enter">
+      <div class="modal-head">
+        <div class="card-title">Edit member</div>
+        <button type="button" class="btn btn-ghost btn-xs" id="closeEditModalBtn">Close</button>
+      </div>
+      <form id="editMemberForm">
+        <input type="hidden" id="eId" />
+        <div class="modal-body">
+          <div class="field">
+            <label class="label" for="ePhone">Phone number</label>
+            <input id="ePhone" class="input mono" type="tel" required />
+          </div>
+          <div class="field">
+            <label class="label" for="eName">Member name or label</label>
+            <input id="eName" class="input" type="text" />
+          </div>
+          <div class="field">
+            <label class="label" for="eCategory">Category</label>
+            <select id="eCategory" class="select">
+              <option value="paid">Paid user</option>
+              <option value="family">Family member</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="label">Validity</label>
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+              <button type="button" class="preset-btn" id="eModeDate" style="flex: 1;">Specific date</button>
+              <button type="button" class="preset-btn" id="eModeLifetime" style="flex: 1;">Lifetime</button>
+            </div>
+            <div id="eDateWrap" style="display: flex; align-items: center; gap: 8px;">
+              <input id="eExpiryDate" class="input mono" type="date" style="flex: 1;" />
+              <button type="button" class="btn btn-secondary btn-sm" id="eSubMonthBtn">-1 mo</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="eAddMonthBtn">+1 mo</button>
+            </div>
+          </div>
+          <div class="field">
+            <label class="label">Locked device (1-device security)</label>
+            <div class="kv-box" style="padding: 10px 12px;">
+              <span class="mono" style="font-size: 12px; color: var(--text-secondary);" id="eBoundDeviceText">Not bound yet</span>
+              <button type="button" class="btn btn-secondary btn-xs hidden" id="eResetDeviceBtn">Reset lock</button>
+            </div>
+          </div>
+          <div id="editMemberError" class="notice notice-error hidden"></div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-secondary" id="cancelEditModalBtn">Cancel</button>
+          <button type="submit" class="btn btn-accent">Save changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="/assets/admin.js?v=3"></script>
+</body>
+</html>

@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>LinkGate — WiFi Access Portal</title>
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <style>
+    .portal-shell {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    }
+
+    .portal-topbar {
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 40px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background-color: var(--bg-raised);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lang-toggle {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+
+    .lang-btn {
+      height: 28px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+    }
+
+    .lang-btn.active {
+      background-color: var(--bg-raised);
+      color: var(--text-primary);
+    }
+
+    .portal-main {
+      width: 100%;
+      max-width: 440px;
+      margin: 24px auto;
+    }
+
+    /* Hardware Access Pass Card */
+    .access-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+    }
+
+    .pass-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .network-title {
+      font-size: 20px;
+      font-weight: 500;
+      line-height: 26px;
+      color: var(--text-primary);
+    }
+
+    .network-sub {
+      margin-top: 4px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .signal-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 18px;
+      padding-top: 2px;
+    }
+
+    .signal-bars span {
+      width: 3px;
+      border-radius: 1px;
+      background-color: var(--accent);
+    }
+    .signal-bars span:nth-child(1) { height: 5px; }
+    .signal-bars span:nth-child(2) { height: 9px; }
+    .signal-bars span:nth-child(3) { height: 13px; }
+    .signal-bars span:nth-child(4) { height: 17px; }
+
+    .pass-body {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Mode Switcher */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      background-color: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+
+    .mode-tab {
+      height: 36px;
+      border: none;
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+    }
+
+    .mode-tab.active {
+      background-color: var(--bg-raised);
+      color: var(--text-primary);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .phone-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .phone-icon {
+      position: absolute;
+      left: 12px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .phone-input {
+      height: 44px;
+      padding-left: 38px;
+      font-size: 15px;
+      letter-spacing: 0.02em;
+    }
+
+    .free-info-strip {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-lg);
+      background-color: var(--bg-page);
+      border: 1px solid var(--border);
+    }
+
+    .free-meta-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .free-meta-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .free-meta-value {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    /* Active Session / Timer Instrument */
+    .session-instrument {
+      padding: 20px;
+      border-radius: var(--radius-lg);
+      background-color: var(--bg-page);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .session-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .timer-display {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(26px, 8vw, 36px);
+      line-height: 1;
+      font-weight: 500;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background-color: var(--bg-raised);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background-color: var(--accent);
+      border-radius: 3px;
+      transition: transform 300ms var(--ease);
+      transform-origin: left center;
+    }
+
+    .session-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .meta-k {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .meta-v {
+      font-size: 13px;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    /* Cooldown Card */
+    .cooldown-box {
+      padding: 20px;
+      border-radius: var(--radius-lg);
+      background-color: var(--bg-page);
+      border: 1px solid rgba(217, 160, 54, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .cooldown-time {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(22px, 7vw, 28px);
+      font-weight: 500;
+      color: var(--warning);
+    }
+
+    @media (max-width: 400px) {
+      .portal-shell { padding: 12px 12px max(12px, env(safe-area-inset-bottom)); }
+      .portal-main { margin: 16px auto; }
+      .pass-header { padding: 16px; }
+      .pass-body { padding: 16px; gap: 16px; }
+      .pass-footer { padding: 12px 16px; flex-wrap: wrap; gap: 6px; }
+      .network-title { font-size: 18px; line-height: 24px; }
+      .mode-tab { font-size: 12px; gap: 6px; }
+      .session-instrument, .cooldown-box { padding: 16px; }
+    }
+
+    @media (max-width: 340px) {
+      .free-info-strip, .session-meta-grid { grid-template-columns: 1fr; }
+    }
+
+    .pass-footer {
+      padding: 14px 24px;
+      border-top: 1px solid var(--border);
+      background-color: var(--bg-deep);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .demo-bar {
+      width: 100%;
+      max-width: 440px;
+      margin: 12px auto 0;
+      padding: 12px 16px;
+      border-radius: var(--radius-lg);
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .demo-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .demo-chip {
+      height: 26px;
+      padding: 0 8px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-raised);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+      transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+    }
+    .demo-chip:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .portal-bottom {
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding-top: 16px;
+    }
+
+    .portal-bottom a {
+      color: var(--text-secondary);
+      text-decoration: none;
+    }
+    .portal-bottom a:hover {
+      color: var(--text-primary);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="portal-shell">
+    <header class="portal-topbar">
+      <a class="brand" href="/portal">
+        <span class="brand-mark">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+        </span>
+        <span>LinkGate</span>
+      </a>
+      <div class="topbar-right">
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-lang="bn">বাংলা</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="portal-main enter">
+      <section class="access-card">
+        <div class="pass-header">
+          <div>
+            <h1 class="network-title" id="networkName">Happy Family WiFi</h1>
+            <div class="network-sub">
+              <span class="status-dot online" id="headerDot"></span>
+              <span id="headerStatusText">সংযোগের জন্য প্রস্তুত</span>
+            </div>
+          </div>
+          <div class="signal-bars" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+
+        <!-- VIEW 1: LOGIN FORM -->
+        <div class="pass-body" id="loginView">
+          <div class="mode-tabs" id="modeTabs">
+            <button type="button" class="mode-tab active" data-mode="member" id="tabMember">
+              <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span data-i18n="tabMember">মেম্বার নাম্বার</span>
+            </button>
+            <button type="button" class="mode-tab" data-mode="free" id="tabFree">
+              <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span data-i18n="tabFree">ফ্রি ওয়াইফাই</span>
+            </button>
+          </div>
+
+          <div id="freeInfoStrip" class="free-info-strip hidden">
+            <div class="free-meta-item">
+              <span class="free-meta-label" data-i18n="freeLimitLabel">ফ্রি সময়সীমা</span>
+              <span class="free-meta-value mono" id="freeDurationText">10 min</span>
+            </div>
+            <div class="free-meta-item">
+              <span class="free-meta-label" data-i18n="cooldownLabel">পরবর্তী ফ্রি অপেক্ষা</span>
+              <span class="free-meta-value mono" id="freeCooldownText">2 hours</span>
+            </div>
+          </div>
+
+          <form id="portalForm" class="field" style="gap: 16px;">
+            <div class="field">
+              <label class="label" for="phoneInput" id="phoneLabel" data-i18n="phoneLabelMember">নিবন্ধিত মোবাইল নাম্বার</label>
+              <div class="phone-input-wrap">
+                <svg class="icon phone-icon" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                <input
+                  id="phoneInput"
+                  class="input mono phone-input"
+                  type="tel"
+                  inputmode="numeric"
+                  autocomplete="tel"
+                  placeholder="017XXXXXXXX"
+                  required
+                />
+              </div>
+            </div>
+
+            <div id="formError" class="notice notice-error hidden"></div>
+
+            <button type="submit" class="btn btn-accent btn-lg" id="submitBtn" style="width: 100%;">
+              <span id="submitBtnText" data-i18n="connectMember">ওয়াইফাই কানেক্ট করুন</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- VIEW 2: CONNECTED SESSION -->
+        <div class="pass-body hidden" id="connectedView">
+          <div id="endingSoonBanner" class="notice notice-warning hidden"></div>
+          <div class="session-instrument">
+            <div class="session-top">
+              <span class="tag tag-positive">
+                <span class="status-dot online"></span>
+                <span data-i18n="connectedBadge">সংযুক্ত</span>
+              </span>
+              <span class="mono" style="font-size: 12px; color: var(--text-muted);" id="sessionTypeLabel">Member</span>
+            </div>
+
+            <div>
+              <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;" id="timerHeading">অবশিষ্ট সময়</div>
+              <div class="timer-display" id="timerDisplay">Lifetime</div>
+            </div>
+
+            <div class="progress-track" id="progressTrack">
+              <div class="progress-fill" id="progressFill" style="transform: scaleX(1);"></div>
+            </div>
+
+            <div class="session-meta-grid">
+              <div>
+                <div class="meta-k" data-i18n="metaNumber">নাম্বার</div>
+                <div class="meta-v mono" id="connectedPhone">01711223344</div>
+              </div>
+              <div>
+                <div class="meta-k" data-i18n="metaExpiry">মেয়াদ</div>
+                <div class="meta-v mono" id="connectedExpiry">Lifetime</div>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-secondary btn-lg" id="disconnectBtn" style="width: 100%;" data-i18n="disconnectBtn">
+            ডিসকানেক্ট করুন
+          </button>
+        </div>
+
+        <!-- VIEW 3: COOLDOWN / EXPIRED -->
+        <div class="pass-body hidden" id="cooldownView">
+          <div id="disconnectAlertBanner" class="notice notice-error hidden"></div>
+          <div class="cooldown-box">
+            <span class="tag tag-warning" style="width: fit-content;">
+              <span class="status-dot warning"></span>
+              <span data-i18n="cooldownBadge">ফ্রি সময় শেষ</span>
+            </span>
+            <div style="font-size: 14px; color: var(--text-primary);" id="cooldownMessage">
+              আপনার ফ্রি ওয়াইফাই সময় শেষ হয়েছে। নিচের সময় পর আবার ফ্রি ব্যবহার করতে পারবেন।
+            </div>
+            <div class="cooldown-time" id="cooldownTimer">02:00:00</div>
+          </div>
+
+          <button type="button" class="btn btn-secondary btn-lg" id="backToMemberBtn" style="width: 100%;" data-i18n="switchMemberBtn">
+            মেম্বার নাম্বার দিয়ে লগইন করুন
+          </button>
+        </div>
+
+        <div class="pass-footer">
+          <span class="mono" id="routerModeBadge">PC Test Mode</span>
+          <span class="mono" id="clientMacBadge">MAC: PC-LOCAL</span>
+        </div>
+      </section>
+
+      <!-- PC Local Test Helper (hidden automatically when accessed via real Cudy UAM) -->
+      <div class="demo-bar" id="demoBar">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <span data-i18n="demoHelper">টেস্ট করার জন্য স্যাম্পল নাম্বার ক্লিক করুন</span>
+          <span class="keycap">PC Test</span>
+        </div>
+        <div class="demo-chips">
+          <button type="button" class="demo-chip" data-fill="01711223344" data-fill-mode="member">01711223344 (Lifetime)</button>
+          <button type="button" class="demo-chip" data-fill="01819445566" data-fill-mode="member">01819445566 (1 Mo)</button>
+          <button type="button" class="demo-chip" data-fill="01675334455" data-fill-mode="member">01675334455 (Expired)</button>
+          <button type="button" class="demo-chip" data-fill="01799001122" data-fill-mode="free">01799001122 (New Free)</button>
+          <button type="button" class="demo-chip" data-fill="01755889900" data-fill-mode="free">01755889900 (Cooldown)</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="portal-bottom">
+      <span>LinkGate Captive Portal</span>
+      <a href="/admin">Admin Console</a>
+    </footer>
+  </div>
+
+  <script>
+    const i18n = {
+      bn: {
+        ready: 'সংযোগের জন্য প্রস্তুত',
+        connected: 'ইন্টারনেট চালু আছে',
+        cooldownStatus: 'ফ্রি কুলডাউন চলছে',
+        tabMember: 'মেম্বার নাম্বার',
+        tabFree: 'ফ্রি ওয়াইফাই',
+        freeLimitLabel: 'ফ্রি সময়সীমা',
+        cooldownLabel: 'পরবর্তী ফ্রি অপেক্ষা',
+        phoneLabelMember: 'নিবন্ধিত মোবাইল নাম্বার',
+        phoneLabelFree: 'আপনার মোবাইল নাম্বার (ফ্রি ট্রায়াল)',
+        connectMember: 'ওয়াইফাই কানেক্ট করুন',
+        connectFree: 'ফ্রি ওয়াইফাই শুরু করুন',
+        connecting: 'যাচাই করা হচ্ছে...',
+        connectedBadge: 'সংযুক্ত',
+        metaNumber: 'নাম্বার',
+        metaExpiry: 'মেয়াদ',
+        remainingTime: 'অবশিষ্ট সময়',
+        disconnectBtn: 'ডিসকানেক্ট করুন',
+        cooldownBadge: 'ফ্রি সময় শেষ',
+        cooldownDesc: 'আপনার ফ্রি ওয়াইফাই সেশন শেষ হয়েছে। নিচের সময় পর আবার ফ্রি ব্যবহার করতে পারবেন।',
+        switchMemberBtn: 'মেম্বার নাম্বার দিয়ে লগইন করুন',
+        demoHelper: 'টেস্ট করার জন্য স্যাম্পল নাম্বার ক্লিক করুন',
+        errInvalid: 'সঠিক মোবাইল নাম্বার দিন',
+        errNotFound: 'এই নাম্বারটি নিবন্ধিত নয়। ফ্রি ওয়াইফাই ব্যবহার করতে "ফ্রি ওয়াইফাই" ট্যাবে যান।',
+        errExpired: 'এই নাম্বারের ওয়াইফাই মেয়াদ শেষ হয়ে গেছে। অ্যাডমিনের সাথে যোগাযোগ করুন।',
+        errDisabled: 'এই নাম্বারের সংযোগ সাময়িকভাবে বন্ধ রাখা হয়েছে।',
+        errDeviceLocked: 'এই নাম্বারটি অন্য ডিভাইসে চালু আছে। অন্য নাম্বার চেষ্টা করুন।',
+        errFreeDisabled: 'ফ্রি ওয়াইফাই অপশন বর্তমানে অ্যাডমিন কর্তৃক বন্ধ রাখা হয়েছে।',
+        endingSoonAlert: 'সতর্কতা: আপনার ফ্রি ওয়াইফাইয়ের ১ মিনিটেরও কম সময় বাকি আছে।',
+        expiredAlertTitle: 'ওয়াইফাই সংযোগ বিচ্ছিন্ন হয়েছে',
+        expiredAlertDesc: 'আপনার নির্ধারিত সময় শেষ হয়ে গেছে এবং ওয়াইফাই অটোমেটিক ডিসকানেক্ট করা হয়েছে।',
+        minUnit: 'মিনিট',
+        hourUnit: 'ঘণ্টা',
+        lifetime: 'লাইফটাইম',
+      },
+      en: {
+        ready: 'Ready to connect',
+        connected: 'Internet access active',
+        cooldownStatus: 'Free cooldown active',
+        tabMember: 'Member number',
+        tabFree: 'Free WiFi',
+        freeLimitLabel: 'Free duration',
+        cooldownLabel: 'Next free cooldown',
+        phoneLabelMember: 'Registered phone number',
+        phoneLabelFree: 'Your phone number (free trial)',
+        connectMember: 'Connect to WiFi',
+        connectFree: 'Start free WiFi',
+        connecting: 'Verifying...',
+        connectedBadge: 'Connected',
+        metaNumber: 'Number',
+        metaExpiry: 'Validity',
+        remainingTime: 'Time remaining',
+        disconnectBtn: 'Disconnect',
+        cooldownBadge: 'Free limit reached',
+        cooldownDesc: 'Your free WiFi time has ended. You can claim another free session after the cooldown.',
+        switchMemberBtn: 'Sign in with member number',
+        demoHelper: 'Click a sample number to test',
+        errInvalid: 'Enter a valid phone number',
+        errNotFound: 'Number not registered. Switch to Free WiFi to claim a timed trial.',
+        errExpired: 'Your WiFi validity has expired. Contact the network admin to renew.',
+        errDisabled: 'This number is currently paused by the admin.',
+        errDeviceLocked: 'This number is already active on another device. Try another number.',
+        errFreeDisabled: 'Free WiFi is currently turned off by the network admin.',
+        endingSoonAlert: 'WiFi alert: less than 1 minute remaining before automatic disconnect.',
+        expiredAlertTitle: 'WiFi session ended',
+        expiredAlertDesc: 'Your time limit has expired and your connection was automatically disconnected.',
+        minUnit: 'min',
+        hourUnit: 'hours',
+        lifetime: 'Lifetime',
+      },
+    };
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const uamContext = {
+      res: urlParams.get('res') || '',
+      uamip: urlParams.get('uamip') || '',
+      uamport: urlParams.get('uamport') || '',
+      challenge: urlParams.get('challenge') || '',
+      mac: urlParams.get('mac') || '',
+      ip: urlParams.get('ip') || '',
+      userurl: urlParams.get('userurl') || '',
+    };
+
+    let lang = 'en';
+    let mode = 'member';
+    let config = {
+      networkName: 'Happy Family WiFi',
+      freeEnabled: true,
+      freeDurationMinutes: 10,
+      freeCooldownHours: 2,
+    };
+    let activeSession = null;
+    let countdownInterval = null;
+
+    function getClientDeviceId() {
+      try {
+        let id = localStorage.getItem('lg_device_id');
+        if (!id) {
+          id = 'dev_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+          localStorage.setItem('lg_device_id', id);
+        }
+        return id;
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function t(key) {
+      return (i18n[lang] && i18n[lang][key]) || i18n.en[key] || key;
+    }
+
+    function applyLanguage() {
+      document.documentElement.lang = lang;
+      document.querySelectorAll('.lang-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.lang === lang);
+      });
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.getAttribute('data-i18n');
+        if (key && i18n[lang][key]) el.textContent = t(key);
+      });
+      updateModeUI();
+      updateConfigUI();
+      const activeView = ['loginView', 'connectedView', 'cooldownView'].find(
+        (id) => !document.getElementById(id).classList.contains('hidden')
+      );
+      if (activeView === 'connectedView') {
+        document.getElementById('headerStatusText').textContent = t('connected');
+        document.getElementById('timerHeading').textContent = t('remainingTime');
+        if (activeSession && (activeSession.isLifetime || !activeSession.expiresAt)) {
+          document.getElementById('timerDisplay').textContent = t('lifetime');
+          document.getElementById('connectedExpiry').textContent = t('lifetime');
+        }
+      } else if (activeView === 'cooldownView') {
+        document.getElementById('headerStatusText').textContent = t('cooldownStatus');
+        document.getElementById('cooldownMessage').textContent = t('cooldownDesc');
+      } else {
+        document.getElementById('headerStatusText').textContent = t('ready');
+      }
+    }
+
+    function updateConfigUI() {
+      document.getElementById('networkName').textContent = config.networkName;
+      document.getElementById('freeDurationText').textContent = `${config.freeDurationMinutes} ${t('minUnit')}`;
+      document.getElementById('freeCooldownText').textContent = `${config.freeCooldownHours} ${t('hourUnit')}`;
+      document.getElementById('tabFree').classList.toggle('hidden', !config.freeEnabled);
+      if (!config.freeEnabled && mode === 'free') {
+        mode = 'member';
+        updateModeUI();
+      }
+    }
+
+    function updateModeUI() {
+      document.getElementById('tabMember').classList.toggle('active', mode === 'member');
+      document.getElementById('tabFree').classList.toggle('active', mode === 'free');
+      document.getElementById('freeInfoStrip').classList.toggle('hidden', mode !== 'free');
+      document.getElementById('phoneLabel').textContent =
+        mode === 'free' ? t('phoneLabelFree') : t('phoneLabelMember');
+      document.getElementById('submitBtnText').textContent =
+        mode === 'free' ? t('connectFree') : t('connectMember');
+      hideError();
+    }
+
+    function showError(msg) {
+      const box = document.getElementById('formError');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function hideError() {
+      document.getElementById('formError').classList.add('hidden');
+    }
+
+    function formatHMS(totalSeconds) {
+      const s = Math.max(0, Math.floor(totalSeconds));
+      const hrs = Math.floor(s / 3600);
+      const mins = Math.floor((s % 3600) / 60);
+      const secs = s % 60;
+      if (hrs > 0) {
+        return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function showView(viewId) {
+      ['loginView', 'connectedView', 'cooldownView'].forEach((id) => {
+        document.getElementById(id).classList.toggle('hidden', id !== viewId);
+      });
+      const dot = document.getElementById('headerDot');
+      const statusText = document.getElementById('headerStatusText');
+      dot.className = 'status-dot';
+      if (viewId === 'connectedView') {
+        dot.classList.add('online');
+        statusText.textContent = t('connected');
+      } else if (viewId === 'cooldownView') {
+        dot.classList.add('warning');
+        statusText.textContent = t('cooldownStatus');
+      } else {
+        dot.classList.add('accent');
+        statusText.textContent = t('ready');
+      }
+    }
+
+    function startConnectedTimer(sessionInfo) {
+      clearInterval(countdownInterval);
+      activeSession = sessionInfo;
+      showView('connectedView');
+
+      document.getElementById('connectedPhone').textContent = sessionInfo.phone;
+      document.getElementById('sessionTypeLabel').textContent =
+        sessionInfo.type === 'free' ? 'Free Trial' : sessionInfo.type === 'family' ? 'Family' : 'Paid Member';
+      document.getElementById('timerHeading').textContent = t('remainingTime');
+
+      if (sessionInfo.isLifetime || !sessionInfo.expiresAt) {
+        document.getElementById('timerDisplay').textContent = t('lifetime');
+        document.getElementById('connectedExpiry').textContent = t('lifetime');
+        document.getElementById('progressFill').style.transform = 'scaleX(1)';
+        return;
+      }
+
+      const expDate = new Date(sessionInfo.expiresAt);
+      document.getElementById('connectedExpiry').textContent =
+        sessionInfo.type === 'free'
+          ? expDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          : expDate.toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' });
+
+      const totalMs = Math.max(1000, sessionInfo.totalMs || (sessionInfo.expiresAt - Date.now()));
+
+      function tick() {
+        const leftMs = sessionInfo.expiresAt - Date.now();
+        const soonBanner = document.getElementById('endingSoonBanner');
+        if (leftMs <= 0) {
+          clearInterval(countdownInterval);
+          soonBanner.classList.add('hidden');
+          if (navigator.vibrate) {
+            try { navigator.vibrate([180, 80, 180]); } catch (_) {}
+          }
+          // Auto disconnect!
+          if (sessionInfo.sessionId) {
+            fetch('/api/portal/disconnect', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ sessionId: sessionInfo.sessionId }),
+            }).catch(() => {});
+          }
+          if (sessionInfo.type === 'free') {
+            const cooldownUntil = Date.now() + (config.freeCooldownHours || 2) * 3600 * 1000;
+            startCooldownView(cooldownUntil, true);
+          } else {
+            showView('loginView');
+            showError(t('expiredAlertDesc'));
+          }
+          return;
+        }
+        const leftSec = Math.ceil(leftMs / 1000);
+        if (leftSec <= 60) {
+          soonBanner.textContent = t('endingSoonAlert');
+          soonBanner.classList.remove('hidden');
+        } else {
+          soonBanner.classList.add('hidden');
+        }
+        if (sessionInfo.type === 'free' || leftSec < 86400) {
+          document.getElementById('timerDisplay').textContent = formatHMS(leftSec);
+        } else {
+          const days = Math.floor(leftSec / 86400);
+          const hrs = Math.floor((leftSec % 86400) / 3600);
+          document.getElementById('timerDisplay').textContent = `${days}d ${hrs}h`;
+        }
+        const ratio = Math.max(0, Math.min(1, leftMs / totalMs));
+        document.getElementById('progressFill').style.transform = `scaleX(${ratio})`;
+      }
+
+      tick();
+      countdownInterval = setInterval(tick, 1000);
+    }
+
+    function startCooldownView(cooldownUntil, justDisconnected = false) {
+      clearInterval(countdownInterval);
+      showView('cooldownView');
+      const alertBanner = document.getElementById('disconnectAlertBanner');
+      if (justDisconnected) {
+        alertBanner.textContent = `${t('expiredAlertTitle')} — ${t('expiredAlertDesc')}`;
+        alertBanner.classList.remove('hidden');
+      } else {
+        alertBanner.classList.add('hidden');
+      }
+      document.getElementById('cooldownMessage').textContent = t('cooldownDesc');
+
+      function tick() {
+        const leftSec = Math.ceil((cooldownUntil - Date.now()) / 1000);
+        if (leftSec <= 0) {
+          clearInterval(countdownInterval);
+          showView('loginView');
+          return;
+        }
+        document.getElementById('cooldownTimer').textContent = formatHMS(leftSec);
+      }
+
+      tick();
+      countdownInterval = setInterval(tick, 1000);
+    }
+
+    // Event Listeners
+    document.querySelectorAll('.lang-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        lang = btn.dataset.lang;
+        applyLanguage();
+      });
+    });
+
+    document.querySelectorAll('.mode-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        mode = tab.dataset.mode;
+        updateModeUI();
+      });
+    });
+
+    document.querySelectorAll('.demo-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        mode = chip.dataset.fillMode;
+        updateModeUI();
+        document.getElementById('phoneInput').value = chip.dataset.fill;
+        document.getElementById('phoneInput').focus();
+      });
+    });
+
+    document.getElementById('backToMemberBtn').addEventListener('click', () => {
+      clearInterval(countdownInterval);
+      mode = 'member';
+      updateModeUI();
+      showView('loginView');
+    });
+
+    document.getElementById('disconnectBtn').addEventListener('click', async () => {
+      clearInterval(countdownInterval);
+      if (activeSession && activeSession.sessionId) {
+        await fetch('/api/portal/disconnect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId: activeSession.sessionId }),
+        }).catch(() => {});
+      }
+      activeSession = null;
+      showView('loginView');
+    });
+
+    document.getElementById('portalForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideError();
+
+      const phone = document.getElementById('phoneInput').value.trim();
+      const btn = document.getElementById('submitBtn');
+      const btnText = document.getElementById('submitBtnText');
+      btn.disabled = true;
+      btnText.textContent = t('connecting');
+
+      const endpoint = mode === 'free' ? '/api/portal/free-login' : '/api/portal/member-login';
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            phone,
+            mac: uamContext.mac || undefined,
+            ip: uamContext.ip || undefined,
+            uamip: uamContext.uamip || undefined,
+            uamport: uamContext.uamport || undefined,
+            challenge: uamContext.challenge || undefined,
+            userurl: uamContext.userurl || undefined,
+            deviceId: getClientDeviceId() || undefined,
+          }),
+        });
+
+        const data = await res.json();
+        if (data.deviceId) {
+          try { localStorage.setItem('lg_device_id', data.deviceId); } catch (_) {}
+        }
+
+        if (!res.ok || !data.ok) {
+          if (data.reason === 'cooldown' && data.cooldownUntil) {
+            startCooldownView(data.cooldownUntil);
+          } else if (data.reason === 'expired') {
+            showError(t('errExpired'));
+          } else if (data.reason === 'device_locked') {
+            showError(t('errDeviceLocked'));
+          } else if (data.reason === 'disabled') {
+            showError(t('errDisabled'));
+          } else if (data.reason === 'free_disabled') {
+            showError(t('errFreeDisabled'));
+          } else if (data.reason === 'invalid_phone') {
+            showError(t('errInvalid'));
+          } else {
+            showError(t('errNotFound'));
+          }
+          return;
+        }
+
+        // Real Cudy WR1500 UAM redirect
+        if (data.mode === 'router' && data.redirectUrl) {
+          window.location.href = data.redirectUrl;
+          return;
+        }
+
+        // PC Demo / Local Test Mode
+        if (mode === 'free') {
+          startConnectedTimer({
+            phone,
+            type: 'free',
+            sessionId: data.session && data.session.id,
+            expiresAt: data.expiresAt,
+            totalMs: (data.durationMinutes || config.freeDurationMinutes) * 60 * 1000,
+          });
+        } else {
+          startConnectedTimer({
+            phone: data.member.phone,
+            type: data.member.category,
+            isLifetime: data.member.isLifetime,
+            expiresAt: data.member.expiresAt,
+            sessionId: data.session && data.session.id,
+          });
+        }
+      } catch (err) {
+        showError('Connection error. Check server status.');
+      } finally {
+        btn.disabled = false;
+        btnText.textContent = mode === 'free' ? t('connectFree') : t('connectMember');
+      }
+    });
+
+    // Init
+    async function init() {
+      if (uamContext.uamip) {
+        document.getElementById('routerModeBadge').textContent = `Cudy UAM ${uamContext.uamip}`;
+        document.getElementById('demoBar').classList.add('hidden');
+      }
+      if (uamContext.mac) {
+        document.getElementById('clientMacBadge').textContent = `MAC: ${uamContext.mac}`;
+      }
+
+      try {
+        const res = await fetch('/api/portal/config');
+        if (res.ok) {
+          config = await res.json();
+          if (config.defaultLang) lang = config.defaultLang;
+        }
+      } catch (_) {}
+
+      applyLanguage();
+
+      // Handle Cudy CoovaChilli post-login redirect states
+      if (uamContext.res === 'success' || uamContext.res === 'already') {
+        const uid = urlParams.get('uid') || '';
+        const cleanPhone = uid.replace(/^(free|member):/, '') || 'Connected';
+        const isFree = uid.startsWith('free:');
+        const timeleft = Number(urlParams.get('timeleft') || 0);
+        startConnectedTimer({
+          phone: cleanPhone,
+          type: isFree ? 'free' : 'paid',
+          isLifetime: !isFree && !timeleft,
+          expiresAt: timeleft > 0 ? Date.now() + timeleft * 1000 : null,
+          totalMs: timeleft > 0 ? timeleft * 1000 : undefined,
+        });
+      } else if (uamContext.res === 'failed') {
+        const reply = urlParams.get('reply') || '';
+        showError(reply || t('errNotFound'));
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

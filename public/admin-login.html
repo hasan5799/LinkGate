@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LinkGate — Admin Sign In</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <style>
+    .login-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 380px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .login-head {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background-color: var(--bg-raised);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+    }
+
+    .login-title {
+      font-size: 20px;
+      font-weight: 500;
+      line-height: 26px;
+    }
+
+    .login-sub {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .login-foot {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 380px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .login-foot a {
+      color: var(--text-secondary);
+      text-decoration: none;
+    }
+
+    .login-foot a:hover {
+      color: var(--text-primary);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <main class="login-shell enter">
+    <div class="login-card">
+      <div class="login-head">
+        <div class="brand-row">
+          <span class="brand-mark">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+          </span>
+          <span>LinkGate</span>
+        </div>
+        <h1 class="login-title">Operator Console</h1>
+        <p class="login-sub">Sign in to manage WiFi members, free limits, and Cudy RADIUS settings</p>
+      </div>
+
+      <form id="loginForm" class="field" style="gap: 16px;">
+        <div class="field">
+          <label class="label" for="username">Username</label>
+          <input id="username" class="input" type="text" value="admin" autocomplete="username" required />
+        </div>
+
+        <div class="field">
+          <label class="label" for="password">Password</label>
+          <input id="password" class="input" type="password" placeholder="Enter password" autocomplete="current-password" required />
+        </div>
+
+        <div id="loginError" class="notice notice-error hidden">Invalid username or password</div>
+
+        <button type="submit" class="btn btn-primary btn-lg" id="loginBtn" style="width: 100%;">
+          Sign in
+        </button>
+      </form>
+    </div>
+
+    <div class="login-foot">
+      <span class="mono">Default: admin / admin1234</span>
+      <a href="/portal">Open Captive Portal</a>
+    </div>
+  </main>
+
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById('loginError');
+      const btn = document.getElementById('loginBtn');
+      errBox.classList.add('hidden');
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: document.getElementById('username').value.trim(),
+            password: document.getElementById('password').value,
+          }),
+        });
+        if (res.ok) {
+          window.location.href = '/admin';
+        } else {
+          errBox.classList.remove('hidden');
+        }
+      } catch (_) {
+        errBox.textContent = 'Server unreachable';
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
