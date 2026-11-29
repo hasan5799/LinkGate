@@ -19,6 +19,7 @@ const ATTR_FRAMED_IP_ADDRESS = 8;
 const ATTR_REPLY_MESSAGE = 18;
 const ATTR_SESSION_TIMEOUT = 27;
 const ATTR_IDLE_TIMEOUT = 28;
+const ATTR_TERMINATION_ACTION = 29;
 const ATTR_CALLING_STATION_ID = 31; // Client MAC address
 const ATTR_ACCT_STATUS_TYPE = 40;
 const ATTR_ACCT_INPUT_OCTETS = 42;
@@ -220,7 +221,8 @@ function handleAccessRequest(pkt, rawMsg, rinfo, socket) {
     runtimeStatus.totalAccepts += 1;
     const attrs = [
       encodeAttrUInt32(ATTR_SESSION_TIMEOUT, decision.timeout),
-      encodeAttrUInt32(ATTR_IDLE_TIMEOUT, 1800),
+      encodeAttrUInt32(ATTR_IDLE_TIMEOUT, Math.min(decision.timeout, 1800)),
+      encodeAttrUInt32(ATTR_TERMINATION_ACTION, 0),
       encodeAttrUInt32(ATTR_ACCT_INTERIM_INTERVAL, 30),
       encodeAttrString(ATTR_REPLY_MESSAGE, decision.message),
     ];

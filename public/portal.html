@@ -797,13 +797,17 @@
           if (navigator.vibrate) {
             try { navigator.vibrate([180, 80, 180]); } catch (_) {}
           }
-          // Auto disconnect!
+          // Auto disconnect on server + Cudy UAM logoff!
           if (sessionInfo.sessionId) {
             fetch('/api/portal/disconnect', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ sessionId: sessionInfo.sessionId }),
             }).catch(() => {});
+          }
+          if (uamContext.uamip) {
+            const logoffUrl = `http://${uamContext.uamip}:${uamContext.uamport || '3990'}/logoff`;
+            fetch(logoffUrl, { mode: 'no-cors' }).catch(() => {});
           }
           if (sessionInfo.type === 'free') {
             const cooldownUntil = Date.now() + (config.freeCooldownHours || 2) * 3600 * 1000;
@@ -1013,16 +1017,39 @@
       // Handle Cudy CoovaChilli post-login redirect states
       if (uamContext.res === 'success' || uamContext.res === 'already') {
         const uid = urlParams.get('uid') || '';
-        const cleanPhone = uid.replace(/^(free|member):/, '') || 'Connected';
+        const cleanPhone = uid.replace(/^(free|member):/, '') || '';
         const isFree = uid.startsWith('free:');
         const timeleft = Number(urlParams.get('timeleft') || 0);
-        startConnectedTimer({
-          phone: cleanPhone,
-          type: isFree ? 'free' : 'paid',
-          isLifetime: !isFree && !timeleft,
-          expiresAt: timeleft > 0 ? Date.now() + timeleft * 1000 : null,
-          totalMs: timeleft > 0 ? timeleft * 1000 : undefined,
-        });
+
+        // Fetch exact server-side session expiry so timer & auto-disconnect always match
+        let serverSess = null;
+        try {
+          const qs = new URLSearchParams({ phone: cleanPhone, mac: uamContext.mac || '' });
+          const sRes = await fetch(`/api/portal/session-info?${qs.toString()}&t=${Date.now()}`, { cache: 'no-store' });
+          if (sRes.ok) {
+            const sData = await sRes.json();
+            if (sData.found) serverSess = sData;
+          }
+        } catch (_) {}
+
+        if (serverSess) {
+          startConnectedTimer({
+            phone: serverSess.phone,
+            type: serverSess.type,
+            sessionId: serverSess.sessionId,
+            isLifetime: serverSess.isLifetime,
+            expiresAt: serverSess.expiresAt,
+            totalMs: serverSess.expiresAt && serverSess.startedAt ? serverSess.expiresAt - serverSess.startedAt : undefined,
+          });
+        } else {
+          startConnectedTimer({
+            phone: cleanPhone || 'Connected',
+            type: isFree ? 'free' : 'paid',
+            isLifetime: !isFree && !timeleft,
+            expiresAt: timeleft > 0 ? Date.now() + timeleft * 1000 : null,
+            totalMs: timeleft > 0 ? timeleft * 1000 : undefined,
+          });
+        }
       } else if (uamContext.res === 'failed') {
         const reply = urlParams.get('reply') || '';
         showError(reply || t('errNotFound'));

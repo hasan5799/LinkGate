@@ -292,6 +292,28 @@ app.post('/api/portal/disconnect', (req, res) => {
   res.json({ ok: true });
 });
 
+app.get('/api/portal/session-info', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  const state = db.getState();
+  const phone = db.normalizePhone(req.query.phone || '');
+  const mac = req.query.mac ? String(req.query.mac).replace(/-/g, ':').toUpperCase().trim() : '';
+  const active = state.sessions.find(
+    (s) =>
+      s.status === 'active' &&
+      ((phone && s.phone === phone) || (mac && s.mac === mac))
+  );
+  if (!active) return res.json({ found: false });
+  res.json({
+    found: true,
+    sessionId: active.id,
+    phone: active.phone,
+    type: active.type,
+    isLifetime: !active.expiresAt,
+    expiresAt: active.expiresAt,
+    startedAt: active.startedAt,
+  });
+});
+
 // ==========================================
 // ADMIN AUTH API
 // ==========================================
