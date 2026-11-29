@@ -21,8 +21,13 @@ const ATTR_SESSION_TIMEOUT = 27;
 const ATTR_IDLE_TIMEOUT = 28;
 const ATTR_CALLING_STATION_ID = 31; // Client MAC address
 const ATTR_ACCT_STATUS_TYPE = 40;
+const ATTR_ACCT_INPUT_OCTETS = 42;
+const ATTR_ACCT_OUTPUT_OCTETS = 43;
 const ATTR_ACCT_SESSION_ID = 44;
+const ATTR_ACCT_INPUT_GIGAWORDS = 52;
+const ATTR_ACCT_OUTPUT_GIGAWORDS = 53;
 const ATTR_CHAP_CHALLENGE = 60;
+const ATTR_ACCT_INTERIM_INTERVAL = 85;
 
 const runtimeStatus = {
   authListening: false,
@@ -216,6 +221,7 @@ function handleAccessRequest(pkt, rawMsg, rinfo, socket) {
     const attrs = [
       encodeAttrUInt32(ATTR_SESSION_TIMEOUT, decision.timeout),
       encodeAttrUInt32(ATTR_IDLE_TIMEOUT, 1800),
+      encodeAttrUInt32(ATTR_ACCT_INTERIM_INTERVAL, 60),
       encodeAttrString(ATTR_REPLY_MESSAGE, decision.message),
     ];
     const resp = buildRadiusResponse(CODE_ACCESS_ACCEPT, pkt.identifier, pkt.authenticator, secret, attrs);
@@ -233,15 +239,34 @@ function handleAccessRequest(pkt, rawMsg, rinfo, socket) {
   }
 }
 
+function readUInt32Attr(attrs, type) {
+  const buf = attrs[type];
+  return buf && buf.length === 4 ? buf.readUInt32BE(0) : 0;
+}
+
 function handleAccountingRequest(pkt, rinfo, socket) {
   const state = db.getState();
   const secret = state.settings.radiusSecret || 'linkgate-rad-2026';
-  const statusBuf = pkt.attributes[ATTR_ACCT_STATUS_TYPE];
-  const statusType = statusBuf && statusBuf.length === 4 ? statusBuf.readUInt32BE(0) : 0;
+  const statusType = readUInt32Attr(pkt.attributes, ATTR_ACCT_STATUS_TYPE);
   const sessionId = pkt.attributes[ATTR_ACCT_SESSION_ID]
     ? pkt.attributes[ATTR_ACCT_SESSION_ID].toString('utf8')
     : '';
+  const rawUser = pkt.attributes[ATTR_USER_NAME] ? pkt.attributes[ATTR_USER_NAME].toString('utf8') : '';
+  const phone = rawUser.replace(/^(free|member):/, '');
   const mac = formatMac(pkt.attributes[ATTR_CALLING_STATION_ID]);
+
+  // Bytes: Output = Download to client, Input = Upload from client
+  const inOctets = readUInt32Attr(pkt.attributes, ATTR_ACCT_INPUT_OCTETS);
+  const outOctets = readUInt32Attr(pkt.attributes, ATTR_ACCT_OUTPUT_OCTETS);
+  const inGiga = readUInt32Attr(pkt.attributes, ATTR_ACCT_INPUT_GIGAWORDS);
+  const outGiga = readUInt32Attr(pkt.attributes, ATTR_ACCT_OUTPUT_GIGAWORDS);
+  const bytesIn = inGiga * 4294967296 + inOctets;
+  const bytesOut = outGiga * 4294967296 + outOctets;
+
+  // Record usage on Interim-Update (3) and Stop (2)
+  if (statusType === 2 || statusType === 3) {
+    db.recordAccountingUsage({ phone, mac, sessionId, bytesIn, bytesOut });
+  }
 
   // 2 = Accounting Stop
   if (statusType === 2) {

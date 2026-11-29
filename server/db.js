@@ -179,6 +179,7 @@ function createInitialData() {
       { ts: now - 25 * MIN, type: 'family' },
       { ts: now - 12 * MIN, type: 'paid' },
     ],
+    usageDaily: [],
   };
 }
 
@@ -204,6 +205,7 @@ function load() {
     if (!state.freeLogs) state.freeLogs = [];
     if (!state.sessions) state.sessions = [];
     if (!state.members) state.members = [];
+    if (!state.usageDaily) state.usageDaily = [];
   } catch (err) {
     console.error('[DB] Failed to read database.json, recreating:', err.message);
     state = createInitialData();
@@ -464,6 +466,122 @@ function disconnectSessionById(id) {
   return session;
 }
 
+function getDateKey(ts = Date.now()) {
+  const d = new Date(ts);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/**
+ * Records cumulative session bytes from RADIUS Accounting Interim-Update / Stop
+ * without double-counting, and aggregates into daily per-user usage buckets.
+ */
+function recordAccountingUsage({ phone, mac, sessionId, bytesIn = 0, bytesOut = 0 }) {
+  const db = getState();
+  const cleanPhone = normalizePhone(phone);
+  const cleanMac = mac ? String(mac).toUpperCase().trim() : '';
+
+  const session = db.sessions.find(
+    (s) =>
+      (sessionId && s.sessionId === sessionId) ||
+      (s.status === 'active' &&
+        ((cleanPhone && s.phone === cleanPhone) || (isRealMac(cleanMac) && s.mac === cleanMac)))
+  );
+
+  const prevIn = session ? Number(session.bytesIn || 0) : 0;
+  const prevOut = session ? Number(session.bytesOut || 0) : 0;
+  const deltaIn = Math.max(0, bytesIn - prevIn);
+  const deltaOut = Math.max(0, bytesOut - prevOut);
+
+  if (session) {
+    if (sessionId && (!session.sessionId || session.sessionId.startsWith('ses-') || session.sessionId.startsWith('free-'))) {
+      session.sessionId = sessionId;
+    }
+    session.bytesIn = Math.max(prevIn, bytesIn);
+    session.bytesOut = Math.max(prevOut, bytesOut);
+  }
+
+  const targetPhone = cleanPhone || (session && session.phone) || cleanMac || 'unknown';
+  if (deltaIn > 0 || deltaOut > 0) {
+    const dateKey = getDateKey();
+    const member = db.members.find((m) => m.phone === targetPhone);
+    let bucket = db.usageDaily.find((u) => u.date === dateKey && u.phone === targetPhone);
+    if (!bucket) {
+      bucket = {
+        date: dateKey,
+        phone: targetPhone,
+        name: member ? member.name : (session && session.name) || 'Free Guest',
+        type: member ? member.category : (session && session.type) || 'free',
+        bytesIn: 0,
+        bytesOut: 0,
+      };
+      db.usageDaily.unshift(bucket);
+      // Keep last 90 days of daily records
+      const cutoffKey = getDateKey(Date.now() - 90 * 24 * 3600 * 1000);
+      db.usageDaily = db.usageDaily.filter((u) => u.date >= cutoffKey);
+    }
+    bucket.bytesIn += deltaIn;
+    bucket.bytesOut += deltaOut;
+    if (member) {
+      bucket.name = member.name;
+      bucket.type = member.category;
+    }
+    save();
+  }
+}
+
+function getUsageSummary(period = 'today') {
+  const db = getState();
+  const now = Date.now();
+  const DAY = 24 * 3600 * 1000;
+  const todayKey = getDateKey(now);
+  const weekCutoff = getDateKey(now - 6 * DAY);
+  const monthCutoff = getDateKey(now - 29 * DAY);
+
+  let todayBytes = 0;
+  let weekBytes = 0;
+  let monthBytes = 0;
+
+  const userMap = new Map();
+
+  for (const row of db.usageDaily || []) {
+    const total = Number(row.bytesIn || 0) + Number(row.bytesOut || 0);
+    if (row.date === todayKey) todayBytes += total;
+    if (row.date >= weekCutoff) weekBytes += total;
+    if (row.date >= monthCutoff) monthBytes += total;
+
+    const include =
+      period === 'all' ||
+      (period === 'today' && row.date === todayKey) ||
+      (period === 'week' && row.date >= weekCutoff) ||
+      (period === 'month' && row.date >= monthCutoff);
+
+    if (include) {
+      const existing = userMap.get(row.phone) || {
+        phone: row.phone,
+        name: row.name,
+        type: row.type,
+        bytesIn: 0,
+        bytesOut: 0,
+        totalBytes: 0,
+      };
+      existing.bytesIn += Number(row.bytesIn || 0);
+      existing.bytesOut += Number(row.bytesOut || 0);
+      existing.totalBytes = existing.bytesIn + existing.bytesOut;
+      userMap.set(row.phone, existing);
+    }
+  }
+
+  const users = Array.from(userMap.values()).sort((a, b) => b.totalBytes - a.totalBytes);
+  return {
+    period,
+    totals: { todayBytes, weekBytes, monthBytes },
+    users,
+  };
+}
+
 module.exports = {
   load,
   save,
@@ -476,4 +594,6 @@ module.exports = {
   recordMemberSession,
   recordFreeSession,
   disconnectSessionById,
+  recordAccountingUsage,
+  getUsageSummary,
 };

@@ -948,6 +948,12 @@
             </span>
             <span class="nav-count" id="navFreeCount">0</span>
           </button>
+          <button type="button" class="nav-item" data-view="usage">
+            <span class="nav-item-left">
+              <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+              <span>Data usage</span>
+            </span>
+          </button>
         </nav>
 
         <div class="nav-section">Router &amp; system</div>
@@ -1150,6 +1156,7 @@
                     <th>Phone</th>
                     <th>Type</th>
                     <th>MAC / IP</th>
+                    <th>Data used</th>
                     <th>Started</th>
                     <th>Expires</th>
                     <th>Status</th>
@@ -1184,6 +1191,58 @@
                   </tr>
                 </thead>
                 <tbody id="freeLogsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: DATA USAGE -->
+        <section id="view-usage" class="view-section hidden" style="display: flex; flex-direction: column; gap: 20px;">
+          <div class="stats-grid" style="grid-template-columns: repeat(3, 1fr);">
+            <div class="stat-card">
+              <div class="stat-label">Today</div>
+              <div class="stat-value" id="usageTodayVal">0 MB</div>
+              <div class="stat-meta">Total download + upload</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Last 7 days (Weekly)</div>
+              <div class="stat-value" id="usageWeekVal">0 MB</div>
+              <div class="stat-meta">Rolling 7-day total</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Last 30 days (Monthly)</div>
+              <div class="stat-value" id="usageMonthVal">0 MB</div>
+              <div class="stat-meta">Rolling 30-day total</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-toolbar">
+              <div>
+                <div class="card-title">Per-user data consumption</div>
+                <div class="card-sub">Reported every 60 seconds by Cudy WR1500 RADIUS Accounting (UDP 1813)</div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;" id="usagePeriodTabs">
+                <button type="button" class="preset-btn active" data-period="today" style="padding: 0 12px;">Today</button>
+                <button type="button" class="preset-btn" data-period="week" style="padding: 0 12px;">Weekly</button>
+                <button type="button" class="preset-btn" data-period="month" style="padding: 0 12px;">Monthly</button>
+                <button type="button" class="preset-btn" data-period="all" style="padding: 0 12px;">All time</button>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Phone</th>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th class="num-col">Download</th>
+                    <th class="num-col">Upload</th>
+                    <th class="num-col">Total used</th>
+                    <th style="width: 140px;">Share</th>
+                  </tr>
+                </thead>
+                <tbody id="usageTableBody"></tbody>
               </table>
             </div>
           </div>
@@ -1376,6 +1435,6 @@
 
   <div class="toast hidden" id="toast"></div>
 
-  <script src="/assets/admin.js?v=3"></script>
+  <script src="/assets/admin.js?v=4"></script>
 </body>
 </html>

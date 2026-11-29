@@ -4,6 +4,8 @@ const state = {
   members: [],
   sessions: [],
   freeLogs: [],
+  usage: null,
+  usagePeriod: 'today',
   selectedDurationMonths: 1,
   selectedLifetime: false,
   freeToggleValue: true,
@@ -14,9 +16,18 @@ const viewTitles = {
   members: 'Members',
   sessions: 'Sessions',
   freelogs: 'Free trials',
+  usage: 'Data usage',
   setup: 'Cudy WR1500 setup',
   settings: 'Settings',
 };
+
+function formatBytes(bytes) {
+  const b = Number(bytes || 0);
+  if (b < 1024) return `${b} B`;
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+  if (b < 1024 * 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(b / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
 
 function showToast(message) {
   const el = document.getElementById('toast');
@@ -294,7 +305,7 @@ function renderMembers() {
 function renderSessions() {
   const tbody = document.getElementById('sessionsTableBody');
   if (!state.sessions.length) {
-    tbody.innerHTML = `<tr><td colspan="7" style="color: var(--text-muted); padding: 24px 20px;">No sessions recorded yet</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" style="color: var(--text-muted); padding: 24px 20px;">No sessions recorded yet</td></tr>`;
     return;
   }
 
@@ -303,17 +314,53 @@ function renderSessions() {
     const statusTag = active
       ? `<span class="tag tag-positive"><span class="status-dot online"></span>Active</span>`
       : `<span class="tag">${escapeHtml(s.status)}</span>`;
+    const usedBytes = Number(s.bytesIn || 0) + Number(s.bytesOut || 0);
 
     return `
       <tr>
         <td class="mono">${escapeHtml(s.phone)}</td>
         <td><span class="tag ${s.type === 'free' ? 'tag-accent' : ''}">${escapeHtml(s.type)}</span></td>
         <td class="mono" style="color: var(--text-secondary);">${escapeHtml(s.mac)} / ${escapeHtml(s.ip)}</td>
+        <td class="mono">${usedBytes > 0 ? formatBytes(usedBytes) : '—'}</td>
         <td class="mono" style="color: var(--text-secondary);">${formatDateTime(s.startedAt)}</td>
         <td class="mono">${s.expiresAt ? formatDateTime(s.expiresAt) : 'Lifetime'}</td>
         <td>${statusTag}</td>
         <td class="num-col">
           ${active ? `<button type="button" class="btn btn-danger btn-sm" onclick="disconnectSession('${s.id}')">Disconnect</button>` : '<span style="color: var(--text-muted);">—</span>'}
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function renderUsage() {
+  const u = state.usage;
+  if (!u) return;
+  document.getElementById('usageTodayVal').textContent = formatBytes(u.totals.todayBytes);
+  document.getElementById('usageWeekVal').textContent = formatBytes(u.totals.weekBytes);
+  document.getElementById('usageMonthVal').textContent = formatBytes(u.totals.monthBytes);
+
+  const tbody = document.getElementById('usageTableBody');
+  if (!u.users.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="color: var(--text-muted); padding: 24px 20px;">No data usage recorded for this period yet. Usage updates automatically every 60 seconds while users browse.</td></tr>`;
+    return;
+  }
+
+  const maxBytes = Math.max(1, u.users[0].totalBytes);
+  tbody.innerHTML = u.users.map((row) => {
+    const pct = Math.max(3, Math.round((row.totalBytes / maxBytes) * 100));
+    return `
+      <tr>
+        <td class="mono">${escapeHtml(row.phone)}</td>
+        <td>${escapeHtml(row.name)}</td>
+        <td><span class="tag ${row.type === 'free' ? 'tag-accent' : ''}">${escapeHtml(row.type)}</span></td>
+        <td class="mono num-col">${formatBytes(row.bytesOut)}</td>
+        <td class="mono num-col" style="color: var(--text-secondary);">${formatBytes(row.bytesIn)}</td>
+        <td class="mono num-col" style="font-weight: 500;">${formatBytes(row.totalBytes)}</td>
+        <td>
+          <div style="height: 6px; width: 100%; background: var(--bg-raised); border-radius: 3px; overflow: hidden;">
+            <div style="height: 100%; width: ${pct}%; background: var(--accent); border-radius: 3px;"></div>
+          </div>
         </td>
       </tr>
     `;
@@ -401,21 +448,24 @@ function updateFreeSwitchUI() {
 
 async function loadAll() {
   try {
-    const [ov, mem, ses, fl] = await Promise.all([
+    const [ov, mem, ses, fl, usg] = await Promise.all([
       api('/api/admin/overview'),
       api('/api/admin/members'),
       api('/api/admin/sessions'),
       api('/api/admin/free-logs'),
+      api(`/api/admin/usage?period=${encodeURIComponent(state.usagePeriod)}`),
     ]);
     state.overview = ov;
     state.members = mem.members;
     state.sessions = ses.sessions;
     state.freeLogs = fl.freeLogs;
+    state.usage = usg;
 
     renderOverview();
     renderMembers();
     renderSessions();
     renderFreeLogs();
+    renderUsage();
     renderCudySetup();
     if (state.view === 'settings') populateSettings();
   } catch (err) {
@@ -530,6 +580,15 @@ document.querySelectorAll('[data-jump]').forEach((btn) => {
 document.getElementById('memberSearch').addEventListener('input', renderMembers);
 document.getElementById('memberFilter').addEventListener('change', renderMembers);
 document.getElementById('refreshSessionsBtn').addEventListener('click', loadAll);
+
+document.querySelectorAll('#usagePeriodTabs .preset-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#usagePeriodTabs .preset-btn').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.usagePeriod = btn.dataset.period;
+    loadAll();
+  });
+});
 
 document.getElementById('setFreeToggle').addEventListener('click', () => {
   state.freeToggleValue = !state.freeToggleValue;

@@ -540,6 +540,11 @@ app.delete('/api/admin/free-logs/:id', requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
+app.get('/api/admin/usage', requireAdmin, (req, res) => {
+  const period = ['today', 'week', 'month', 'all'].includes(req.query.period) ? req.query.period : 'today';
+  res.json(db.getUsageSummary(period));
+});
+
 app.get('/api/admin/settings', requireAdmin, (req, res) => {
   const { settings } = db.getState();
   const safe = { ...settings };
