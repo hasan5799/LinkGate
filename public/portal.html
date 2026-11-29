@@ -1001,7 +1001,7 @@
       }
 
       try {
-        const res = await fetch('/api/portal/config');
+        const res = await fetch('/api/portal/config?t=' + Date.now(), { cache: 'no-store' });
         if (res.ok) {
           config = await res.json();
           if (config.defaultLang) lang = config.defaultLang;

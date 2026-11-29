@@ -72,6 +72,7 @@ app.get('/', (req, res) => {
 
 app.get('/portal', (req, res) => {
   console.log('[HTTP] GET /portal', req.query);
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   res.sendFile(path.join(__dirname, '..', 'public', 'portal.html'));
 });
 
@@ -96,6 +97,7 @@ app.get('/admin', (req, res) => {
 
 app.get('/api/portal/config', (req, res) => {
   const { settings } = db.getState();
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   res.json({
     networkName: settings.networkName,
     portalTitle: settings.portalTitle,
