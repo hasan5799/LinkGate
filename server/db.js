@@ -26,6 +26,11 @@ function normalizePhone(input) {
   return digits;
 }
 
+function normalizeMac(mac) {
+  if (!mac) return '';
+  return String(mac).replace(/-/g, ':').toUpperCase().trim();
+}
+
 function createInitialData() {
   const now = Date.now();
   const DAY = 24 * 60 * 60 * 1000;
@@ -206,6 +211,16 @@ function load() {
     if (!state.sessions) state.sessions = [];
     if (!state.members) state.members = [];
     if (!state.usageDaily) state.usageDaily = [];
+    // Normalize any previously saved hyphenated MACs (e.g. AE-71-... -> AE:71:...)
+    for (const m of state.members) {
+      if (m.boundMac) m.boundMac = normalizeMac(m.boundMac);
+    }
+    for (const f of state.freeLogs) {
+      if (f.mac) f.mac = normalizeMac(f.mac);
+    }
+    for (const s of state.sessions) {
+      if (s.mac) s.mac = normalizeMac(s.mac);
+    }
   } catch (err) {
     console.error('[DB] Failed to read database.json, recreating:', err.message);
     state = createInitialData();
@@ -256,18 +271,19 @@ function checkMemberAccess(rawPhone, mac = '', deviceId = '') {
   }
 
   // Strict 1-Number = 1-Device Lock (MAC + Device Token)
-  const cleanMac = mac ? String(mac).toUpperCase().trim() : '';
+  const cleanMac = normalizeMac(mac);
   const cleanDevice = deviceId ? String(deviceId).trim() : '';
+  const boundMac = normalizeMac(member.boundMac);
 
-  if (member.boundMac && isRealMac(cleanMac) && member.boundMac !== cleanMac) {
+  if (boundMac && isRealMac(cleanMac) && boundMac !== cleanMac) {
     return { ok: false, reason: 'device_locked', member };
   }
   if (member.boundDeviceId && cleanDevice && !isRealMac(cleanMac) && member.boundDeviceId !== cleanDevice) {
     return { ok: false, reason: 'device_locked', member };
   }
-  if (member.boundDeviceId && cleanDevice && member.boundMac && isRealMac(cleanMac)) {
-    // Both present: MAC already matched above, keep deviceId synced
-  } else if (member.boundDeviceId && cleanDevice && member.boundDeviceId !== cleanDevice && !member.boundMac) {
+  if (member.boundDeviceId && cleanDevice && boundMac && isRealMac(cleanMac)) {
+    // Both present: MAC already matched above
+  } else if (member.boundDeviceId && cleanDevice && member.boundDeviceId !== cleanDevice && !boundMac) {
     return { ok: false, reason: 'device_locked', member };
   }
 
@@ -295,7 +311,7 @@ function isRealMac(mac) {
 function checkFreeAccess(rawPhone, mac, ip = '', deviceId = '') {
   const db = getState();
   const phone = normalizePhone(rawPhone);
-  const cleanMac = mac ? String(mac).toUpperCase().trim() : '';
+  const cleanMac = normalizeMac(mac);
   const cleanIp = ip ? String(ip).replace(/^::ffff:/, '').trim() : '';
   const cleanDevice = deviceId ? String(deviceId).trim() : '';
   const now = Date.now();
@@ -370,7 +386,7 @@ function recordMemberSession({ phone, mac, ip, deviceId = '', source = 'portal',
   const cleanPhone = normalizePhone(phone);
   const member = db.members.find((m) => m.phone === cleanPhone);
   const now = Date.now();
-  const cleanMac = mac ? String(mac).toUpperCase().trim() : 'PC-DEMO-CLIENT';
+  const cleanMac = normalizeMac(mac) || 'PC-DEMO-CLIENT';
   const cleanDevice = deviceId ? String(deviceId).trim() : '';
 
   if (member) {
@@ -416,7 +432,7 @@ function recordMemberSession({ phone, mac, ip, deviceId = '', source = 'portal',
 function recordFreeSession({ phone, mac, ip, deviceId = '', expiresAt, cooldownUntil, durationMinutes, source = 'portal', sessionId = null }) {
   const db = getState();
   const cleanPhone = normalizePhone(phone);
-  const cleanMac = mac ? String(mac).toUpperCase() : 'PC-DEMO-FREE';
+  const cleanMac = normalizeMac(mac) || 'PC-DEMO-FREE';
   const cleanIp = ip ? String(ip).replace(/^::ffff:/, '').trim() : '10.1.30.99';
   const now = Date.now();
 

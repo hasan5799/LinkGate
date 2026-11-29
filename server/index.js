@@ -439,6 +439,8 @@ app.post('/api/admin/members', requireAdmin, (req, res) => {
   };
 
   state.members.unshift(member);
+  // Clear any old free-trial cooldown logs for this phone number when upgraded to Member
+  state.freeLogs = state.freeLogs.filter((f) => f.phone !== cleanPhone);
   db.save();
   res.status(201).json({ member });
 });
