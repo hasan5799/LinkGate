@@ -575,57 +575,63 @@ app.patch('/api/admin/settings', requireAdmin, (req, res) => {
   res.json({ ok: true, settings: safe });
 });
 
-// Boot database, RADIUS, and HTTP
+// Boot database
 db.load();
-radius.startRadiusServers();
 
-// Auto-expiry watcher: checks every 15s and sends RADIUS CoA Disconnect to Cudy when a session expires
-setInterval(async () => {
-  const state = db.getState();
-  const now = Date.now();
-  let changed = false;
-  for (const s of state.sessions) {
-    if (s.status === 'active' && s.expiresAt && s.expiresAt <= now) {
-      s.status = 'expired';
-      s.disconnectedAt = now;
-      changed = true;
-      if (s.source === 'radius' && state.settings.routerIp) {
-        await radius.sendCoaDisconnect({
-          routerIp: state.settings.routerIp,
-          coaPort: state.settings.coaPort,
-          secret: state.settings.radiusSecret,
-          username: s.type === 'free' ? `free:${s.phone}` : `member:${s.phone}`,
-          mac: s.mac,
-          sessionId: s.sessionId,
-        });
+// Only start UDP RADIUS, timers, and HTTP listeners when running on PC / VPS (not Vercel serverless)
+if (!process.env.VERCEL) {
+  radius.startRadiusServers();
+
+  // Auto-expiry watcher: checks every 15s and sends RADIUS CoA Disconnect to Cudy when a session expires
+  setInterval(async () => {
+    const state = db.getState();
+    const now = Date.now();
+    let changed = false;
+    for (const s of state.sessions) {
+      if (s.status === 'active' && s.expiresAt && s.expiresAt <= now) {
+        s.status = 'expired';
+        s.disconnectedAt = now;
+        changed = true;
+        if (s.source === 'radius' && state.settings.routerIp) {
+          await radius.sendCoaDisconnect({
+            routerIp: state.settings.routerIp,
+            coaPort: state.settings.coaPort,
+            secret: state.settings.radiusSecret,
+            username: s.type === 'free' ? `free:${s.phone}` : `member:${s.phone}`,
+            mac: s.mac,
+            sessionId: s.sessionId,
+          });
+        }
       }
     }
-  }
-  if (changed) db.save();
-}, 15000);
+    if (changed) db.save();
+  }, 15000);
 
-app.listen(PORT, () => {
-  const ips = getLocalLanIps();
-  console.log('');
-  console.log('LinkGate WiFi Captive Portal & RADIUS Controller');
-  console.log('------------------------------------------------');
-  console.log(`Captive Portal : http://localhost:${PORT}/portal`);
-  console.log(`Admin Console  : http://localhost:${PORT}/admin`);
-  console.log(`Default Login  : admin / admin1234`);
-  if (ips.length) {
-    console.log(`LAN Address    : http://${ips[0].address}:${PORT}/portal`);
-  }
-  console.log('');
-});
+  app.listen(PORT, () => {
+    const ips = getLocalLanIps();
+    console.log('');
+    console.log('LinkGate WiFi Captive Portal & RADIUS Controller');
+    console.log('------------------------------------------------');
+    console.log(`Captive Portal : http://localhost:${PORT}/portal`);
+    console.log(`Admin Console  : http://localhost:${PORT}/admin`);
+    console.log(`Default Login  : admin / admin1234`);
+    if (ips.length) {
+      console.log(`LAN Address    : http://${ips[0].address}:${PORT}/portal`);
+    }
+    console.log('');
+  });
 
-// Also bind port 80 so Cudy UAM Server URLs without a port (e.g. http://192.168.10.56/portal) work directly
-if (PORT !== 80) {
-  const http = require('http');
-  const s80 = http.createServer(app);
-  s80.on('error', (err) => {
-    console.warn(`[HTTP] Port 80 unavailable (${err.code}); continuing on :${PORT}`);
-  });
-  s80.listen(80, '0.0.0.0', () => {
-    console.log('[HTTP] Also listening on port 80 (no port needed in Cudy UAM Server URL)');
-  });
+  // Also bind port 80 so Cudy UAM Server URLs without a port (e.g. http://192.168.10.56/portal) work directly
+  if (PORT !== 80) {
+    const http = require('http');
+    const s80 = http.createServer(app);
+    s80.on('error', (err) => {
+      console.warn(`[HTTP] Port 80 unavailable (${err.code}); continuing on :${PORT}`);
+    });
+    s80.listen(80, '0.0.0.0', () => {
+      console.log('[HTTP] Also listening on port 80 (no port needed in Cudy UAM Server URL)');
+    });
+  }
 }
+
+module.exports = app;
