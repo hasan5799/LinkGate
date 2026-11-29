@@ -1006,6 +1006,10 @@
           <h1 class="page-heading" id="pageTitle">Overview</h1>
         </div>
         <div class="topbar-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="globalRefreshBtn" title="Refresh live data">
+            <svg class="icon" id="globalRefreshIcon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            <span class="hide-xs">Refresh</span>
+          </button>
           <a href="/portal" target="_blank" class="btn btn-secondary btn-sm">
             <svg class="icon" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
             <span class="hide-xs">Open portal</span>
@@ -1082,6 +1086,10 @@
                   <div class="router-row">
                     <span class="router-k">RADIUS auth</span>
                     <span class="router-v mono" id="telRadiusStats">UDP 1812 · 0 reqs</span>
+                  </div>
+                  <div class="router-row">
+                    <span class="router-k">Today's traffic</span>
+                    <span class="router-v mono" id="telTodayUsage">0 B</span>
                   </div>
                   <div class="router-row">
                     <span class="router-k">Last sync</span>
@@ -1435,6 +1443,6 @@
 
   <div class="toast hidden" id="toast"></div>
 
-  <script src="/assets/admin.js?v=4"></script>
+  <script src="/assets/admin.js?v=5"></script>
 </body>
 </html>

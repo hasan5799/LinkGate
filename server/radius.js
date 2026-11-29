@@ -221,7 +221,7 @@ function handleAccessRequest(pkt, rawMsg, rinfo, socket) {
     const attrs = [
       encodeAttrUInt32(ATTR_SESSION_TIMEOUT, decision.timeout),
       encodeAttrUInt32(ATTR_IDLE_TIMEOUT, 1800),
-      encodeAttrUInt32(ATTR_ACCT_INTERIM_INTERVAL, 60),
+      encodeAttrUInt32(ATTR_ACCT_INTERIM_INTERVAL, 30),
       encodeAttrString(ATTR_REPLY_MESSAGE, decision.message),
     ];
     const resp = buildRadiusResponse(CODE_ACCESS_ACCEPT, pkt.identifier, pkt.authenticator, secret, attrs);
@@ -263,7 +263,10 @@ function handleAccountingRequest(pkt, rinfo, socket) {
   const bytesIn = inGiga * 4294967296 + inOctets;
   const bytesOut = outGiga * 4294967296 + outOctets;
 
-  // Record usage on Interim-Update (3) and Stop (2)
+  // Record usage on Start (1), Interim-Update (3), and Stop (2)
+  console.log(
+    `[RADIUS ACCT] type=${statusType} user=${rawUser || 'none'} mac=${mac || 'none'} down=${bytesOut}B up=${bytesIn}B`
+  );
   if (statusType === 2 || statusType === 3) {
     db.recordAccountingUsage({ phone, mac, sessionId, bytesIn, bytesOut });
   }

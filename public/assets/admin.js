@@ -80,14 +80,18 @@ async function api(url, opts = {}) {
   return data;
 }
 
-function switchView(view) {
-  state.view = view;
-  document.getElementById('pageTitle').textContent = viewTitles[view] || 'Overview';
+function switchView(view, updateHash = true) {
+  const validView = viewTitles[view] ? view : 'overview';
+  state.view = validView;
+  if (updateHash && window.location.hash !== `#${validView}`) {
+    window.history.replaceState(null, '', `#${validView}`);
+  }
+  document.getElementById('pageTitle').textContent = viewTitles[validView] || 'Overview';
   document.querySelectorAll('.nav-item[data-view]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.view === view);
+    btn.classList.toggle('active', btn.dataset.view === validView);
   });
   document.querySelectorAll('.view-section').forEach((sec) => {
-    sec.classList.toggle('hidden', sec.id !== `view-${view}`);
+    sec.classList.toggle('hidden', sec.id !== `view-${validView}`);
   });
   loadAll();
 }
@@ -339,6 +343,8 @@ function renderUsage() {
   document.getElementById('usageTodayVal').textContent = formatBytes(u.totals.todayBytes);
   document.getElementById('usageWeekVal').textContent = formatBytes(u.totals.weekBytes);
   document.getElementById('usageMonthVal').textContent = formatBytes(u.totals.monthBytes);
+  const telToday = document.getElementById('telTodayUsage');
+  if (telToday) telToday.textContent = formatBytes(u.totals.todayBytes);
 
   const tbody = document.getElementById('usageTableBody');
   if (!u.users.length) {
@@ -579,7 +585,19 @@ document.querySelectorAll('[data-jump]').forEach((btn) => {
 
 document.getElementById('memberSearch').addEventListener('input', renderMembers);
 document.getElementById('memberFilter').addEventListener('change', renderMembers);
-document.getElementById('refreshSessionsBtn').addEventListener('click', loadAll);
+document.getElementById('refreshSessionsBtn').addEventListener('click', () => {
+  loadAll().then(() => showToast('Refreshed'));
+});
+document.getElementById('globalRefreshBtn').addEventListener('click', () => {
+  loadAll().then(() => showToast('Live data refreshed'));
+});
+
+window.addEventListener('hashchange', () => {
+  const h = window.location.hash.replace('#', '');
+  if (viewTitles[h] && h !== state.view) {
+    switchView(h, false);
+  }
+});
 
 document.querySelectorAll('#usagePeriodTabs .preset-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -789,6 +807,8 @@ document.getElementById('editMemberForm').addEventListener('submit', async (e) =
   }
 });
 
-// Initial load + gentle 15s refresh
+// Initial load: stay on current hash tab across page reloads + 5s live auto-refresh
+const initialHash = window.location.hash.replace('#', '');
+switchView(viewTitles[initialHash] ? initialHash : 'overview', false);
 loadAll().then(populateSettings);
-setInterval(loadAll, 15000);
+setInterval(loadAll, 5000);
