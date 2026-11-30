@@ -183,7 +183,15 @@ function handleAccessRequest(pkt, rawMsg, rinfo, socket) {
   let decision = null;
 
   if (mode === 'member' || mode === 'auto') {
-    const check = db.checkMemberAccess(phone, mac);
+    let check = db.checkMemberAccess(phone, mac);
+    // Support CoovaChilli MAC-Auth: if router sends client MAC as username, auto-accept bound valid members
+    if (!check.ok && mode === 'auto' && mac) {
+      const target = db.findAutoLoginTarget(mac, '');
+      if (target && target.mode === 'member') {
+        phone = target.phone;
+        check = db.checkMemberAccess(phone, mac);
+      }
+    }
     if (check.ok) {
       db.recordMemberSession({ phone, mac, ip: framedIp, source: 'radius' });
       decision = {
