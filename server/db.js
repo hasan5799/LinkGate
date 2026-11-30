@@ -328,11 +328,16 @@ function checkFreeAccess(rawPhone, mac, ip = '', deviceId = '') {
     return false;
   };
 
-  // Check if there is an active free session right now for this phone, MAC, IP, or device
+  // Check if there is an active (or briefly disconnected while WiFi toggled) free session still within time
   const activeSession = db.sessions.find(
-    (s) => s.status === 'active' && s.type === 'free' && s.expiresAt > now && matchesIdentity(s)
+    (s) =>
+      (s.status === 'active' || s.status === 'disconnected') &&
+      s.type === 'free' &&
+      s.expiresAt > now &&
+      matchesIdentity(s)
   );
   if (activeSession) {
+    activeSession.status = 'active';
     const remainingSec = Math.max(1, Math.floor((activeSession.expiresAt - now) / 1000));
     return {
       ok: true,
@@ -598,11 +603,50 @@ function getUsageSummary(period = 'today') {
   };
 }
 
+function findAutoLoginTarget(mac = '', deviceId = '') {
+  const db = getState();
+  const cleanMac = normalizeMac(mac);
+  const cleanDevice = deviceId ? String(deviceId).trim() : '';
+  const now = Date.now();
+
+  if (!isRealMac(cleanMac) && !cleanDevice) return null;
+
+  // 1. Check if this device belongs to an active, valid Member
+  const member = db.members.find((m) => {
+    if (!m.enabled) return false;
+    if (!m.isLifetime && m.expiresAt && m.expiresAt <= now) return false;
+    const bMac = normalizeMac(m.boundMac);
+    if (isRealMac(cleanMac) && bMac && bMac === cleanMac) return true;
+    if (cleanDevice && m.boundDeviceId && m.boundDeviceId === cleanDevice) return true;
+    return false;
+  });
+
+  if (member) {
+    return { mode: 'member', phone: member.phone, member };
+  }
+
+  // 2. Check if this device has an unexpired Free WiFi session (e.g., WiFi toggled off/on)
+  const freeSession = db.sessions.find((s) => {
+    if (s.type !== 'free' || !s.expiresAt || s.expiresAt <= now) return false;
+    if (s.status !== 'active' && s.status !== 'disconnected') return false;
+    if (isRealMac(cleanMac) && normalizeMac(s.mac) === cleanMac) return true;
+    if (cleanDevice && s.deviceId && s.deviceId === cleanDevice) return true;
+    return false;
+  });
+
+  if (freeSession) {
+    return { mode: 'free', phone: freeSession.phone, session: freeSession };
+  }
+
+  return null;
+}
+
 module.exports = {
   load,
   save,
   getState,
   normalizePhone,
+  normalizeMac,
   hashPassword,
   verifyPassword,
   checkMemberAccess,
@@ -612,4 +656,5 @@ module.exports = {
   disconnectSessionById,
   recordAccountingUsage,
   getUsageSummary,
+  findAutoLoginTarget,
 };

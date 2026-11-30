@@ -84,6 +84,23 @@ function encodeAttrUInt32(type, num) {
   return buf;
 }
 
+// WISPr-Session-Terminate-Time (Vendor-Specific Attr 26, Vendor 14122, Sub-Attr 9)
+function encodeWisprTerminateTime(timeoutSec) {
+  const target = new Date(Date.now() + timeoutSec * 1000);
+  const iso = target.toISOString().replace(/\.\d{3}Z$/, '+00:00');
+  const val = Buffer.from(iso, 'utf8');
+  const subLen = 2 + val.length;
+  const totalLen = 2 + 4 + subLen;
+  const buf = Buffer.alloc(totalLen);
+  buf[0] = 26; // Vendor-Specific
+  buf[1] = totalLen;
+  buf.writeUInt32BE(14122, 2); // WISPr Vendor ID
+  buf[6] = 9; // WISPr-Session-Terminate-Time
+  buf[7] = subLen;
+  val.copy(buf, 8);
+  return buf;
+}
+
 function buildRadiusResponse(code, identifier, reqAuthenticator, secret, attrBuffers = []) {
   const secretBuf = Buffer.from(secret, 'utf8');
   const includeMA = code === CODE_ACCESS_ACCEPT || code === CODE_ACCESS_REJECT;
@@ -219,11 +236,13 @@ function handleAccessRequest(pkt, rawMsg, rinfo, socket) {
 
   if (decision && decision.accept) {
     runtimeStatus.totalAccepts += 1;
+    const strictTimeout = Math.max(5, Math.floor(decision.timeout));
     const attrs = [
-      encodeAttrUInt32(ATTR_SESSION_TIMEOUT, decision.timeout),
-      encodeAttrUInt32(ATTR_IDLE_TIMEOUT, Math.min(decision.timeout, 1800)),
+      encodeAttrUInt32(ATTR_SESSION_TIMEOUT, strictTimeout),
+      encodeAttrUInt32(ATTR_IDLE_TIMEOUT, Math.min(strictTimeout, 1800)),
       encodeAttrUInt32(ATTR_TERMINATION_ACTION, 0),
       encodeAttrUInt32(ATTR_ACCT_INTERIM_INTERVAL, 30),
+      encodeWisprTerminateTime(strictTimeout),
       encodeAttrString(ATTR_REPLY_MESSAGE, decision.message),
     ];
     const resp = buildRadiusResponse(CODE_ACCESS_ACCEPT, pkt.identifier, pkt.authenticator, secret, attrs);

@@ -209,6 +209,49 @@ app.post('/api/portal/check-device', (req, res) => {
   res.json({ inCooldown: false });
 });
 
+// Silent auto-reconnect when a known Member or active Free user toggles WiFi off/on
+app.post('/api/portal/auto-login', (req, res) => {
+  const { mac, ip, uamip, uamport, challenge, userurl, deviceId: bodyDeviceId } = req.body || {};
+  if (!uamip || !challenge) {
+    return res.json({ autoLogin: false });
+  }
+  const cookies = parseCookies(req);
+  const deviceId = cookies.lg_device_id || bodyDeviceId || '';
+  const target = db.findAutoLoginTarget(mac || '', deviceId);
+  if (!target) {
+    return res.json({ autoLogin: false });
+  }
+
+  const state = db.getState();
+  const username = target.mode === 'member' ? `member:${target.phone}` : `free:${target.phone}`;
+  const redirectUrl = uam.buildChilliLogonUrl({
+    uamip,
+    uamport: uamport || '3990',
+    challenge,
+    username,
+    password: state.settings.radiusSecret || 'linkgate',
+    uamSecret: state.settings.uamSecret || '',
+    userurl: userurl || '',
+  });
+
+  if (target.mode === 'member') {
+    db.recordMemberSession({
+      phone: target.phone,
+      mac: mac || target.member.boundMac || '',
+      ip: ip || req.ip || '',
+      deviceId,
+      source: 'radius',
+    });
+  }
+
+  return res.json({
+    autoLogin: true,
+    mode: target.mode,
+    phone: target.phone,
+    redirectUrl,
+  });
+});
+
 app.post('/api/portal/free-login', (req, res) => {
   const { phone, mac, ip, uamip, uamport, challenge, userurl, deviceId: bodyDeviceId } = req.body || {};
   const cleanPhone = db.normalizePhone(phone);

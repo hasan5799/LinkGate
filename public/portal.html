@@ -1015,6 +1015,33 @@
       applyLanguage();
 
       // Handle Cudy CoovaChilli post-login redirect states
+      if (uamContext.res === 'notyet' && uamContext.uamip && uamContext.challenge) {
+        // Silent instant auto-reconnect if this phone is already a bound Member or has active Free time left
+        try {
+          const autoRes = await fetch('/api/portal/auto-login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              mac: uamContext.mac || '',
+              ip: uamContext.ip || '',
+              uamip: uamContext.uamip,
+              uamport: uamContext.uamport || '3990',
+              challenge: uamContext.challenge,
+              userurl: uamContext.userurl || '',
+              deviceId: getClientDeviceId() || '',
+            }),
+          });
+          if (autoRes.ok) {
+            const autoData = await autoRes.json();
+            if (autoData.autoLogin && autoData.redirectUrl) {
+              document.getElementById('headerStatusText').textContent = t('connecting');
+              window.location.href = autoData.redirectUrl;
+              return;
+            }
+          }
+        } catch (_) {}
+      }
+
       if (uamContext.res === 'success' || uamContext.res === 'already') {
         const uid = urlParams.get('uid') || '';
         const cleanPhone = uid.replace(/^(free|member):/, '') || '';
