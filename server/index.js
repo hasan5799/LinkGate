@@ -575,6 +575,14 @@ app.get('/api/admin/sessions', requireAdmin, (req, res) => {
   res.json({ sessions: state.sessions });
 });
 
+app.delete('/api/admin/sessions/history', requireAdmin, (req, res) => {
+  const state = db.getState();
+  const before = state.sessions.length;
+  state.sessions = state.sessions.filter((s) => s.status === 'active');
+  db.save();
+  res.json({ ok: true, removed: before - state.sessions.length });
+});
+
 app.post('/api/admin/sessions/:id/disconnect', requireAdmin, async (req, res) => {
   const state = db.getState();
   const session = db.disconnectSessionById(req.params.id);
@@ -598,6 +606,15 @@ app.post('/api/admin/sessions/:id/disconnect', requireAdmin, async (req, res) =>
 app.get('/api/admin/free-logs', requireAdmin, (req, res) => {
   const state = db.getState();
   res.json({ freeLogs: state.freeLogs });
+});
+
+app.delete('/api/admin/free-logs/expired', requireAdmin, (req, res) => {
+  const state = db.getState();
+  const now = Date.now();
+  const before = state.freeLogs.length;
+  state.freeLogs = state.freeLogs.filter((f) => f.cooldownUntil > now);
+  db.save();
+  res.json({ ok: true, removed: before - state.freeLogs.length });
 });
 
 app.delete('/api/admin/free-logs/:id', requireAdmin, (req, res) => {

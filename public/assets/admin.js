@@ -6,6 +6,9 @@ const state = {
   freeLogs: [],
   usage: null,
   usagePeriod: 'today',
+  sessionsPage: 1,
+  freeLogsPage: 1,
+  pageSize: 10,
   selectedDurationMonths: 1,
   selectedLifetime: false,
   freeToggleValue: true,
@@ -306,14 +309,54 @@ function renderMembers() {
   }).join('');
 }
 
+function renderPaginationBar(containerId, totalItems, currentPage, pageSize, onPageFnName) {
+  const bar = document.getElementById(containerId);
+  if (!bar) return;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  if (totalItems === 0) {
+    bar.innerHTML = `<span class="mono">0 entries</span><span></span>`;
+    return;
+  }
+  const start = (currentPage - 1) * pageSize + 1;
+  const end = Math.min(totalItems, currentPage * pageSize);
+  bar.innerHTML = `
+    <span class="mono">Showing ${start}–${end} of ${totalItems}</span>
+    <div class="pagination-controls">
+      <button type="button" class="btn btn-secondary btn-xs" ${currentPage <= 1 ? 'disabled' : ''} onclick="${onPageFnName}(${currentPage - 1})">Previous</button>
+      <span class="mono" style="padding: 0 8px;">${currentPage} / ${totalPages}</span>
+      <button type="button" class="btn btn-secondary btn-xs" ${currentPage >= totalPages ? 'disabled' : ''} onclick="${onPageFnName}(${currentPage + 1})">Next</button>
+    </div>
+  `;
+}
+
+window.setSessionsPage = (p) => {
+  const totalPages = Math.max(1, Math.ceil(state.sessions.length / state.pageSize));
+  state.sessionsPage = Math.max(1, Math.min(totalPages, p));
+  renderSessions();
+};
+
+window.setFreeLogsPage = (p) => {
+  const totalPages = Math.max(1, Math.ceil(state.freeLogs.length / state.pageSize));
+  state.freeLogsPage = Math.max(1, Math.min(totalPages, p));
+  renderFreeLogs();
+};
+
 function renderSessions() {
   const tbody = document.getElementById('sessionsTableBody');
-  if (!state.sessions.length) {
+  const total = state.sessions.length;
+  const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+  if (state.sessionsPage > totalPages) state.sessionsPage = totalPages;
+
+  if (!total) {
     tbody.innerHTML = `<tr><td colspan="8" style="color: var(--text-muted); padding: 24px 20px;">No sessions recorded yet</td></tr>`;
+    renderPaginationBar('sessionsPagination', 0, 1, state.pageSize, 'setSessionsPage');
     return;
   }
 
-  tbody.innerHTML = state.sessions.map((s) => {
+  const start = (state.sessionsPage - 1) * state.pageSize;
+  const pageItems = state.sessions.slice(start, start + state.pageSize);
+
+  tbody.innerHTML = pageItems.map((s) => {
     const active = s.status === 'active';
     const statusTag = active
       ? `<span class="tag tag-positive"><span class="status-dot online"></span>Active</span>`
@@ -335,6 +378,8 @@ function renderSessions() {
       </tr>
     `;
   }).join('');
+
+  renderPaginationBar('sessionsPagination', total, state.sessionsPage, state.pageSize, 'setSessionsPage');
 }
 
 function renderUsage() {
@@ -376,12 +421,20 @@ function renderUsage() {
 function renderFreeLogs() {
   const tbody = document.getElementById('freeLogsTableBody');
   const now = Date.now();
-  if (!state.freeLogs.length) {
+  const total = state.freeLogs.length;
+  const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+  if (state.freeLogsPage > totalPages) state.freeLogsPage = totalPages;
+
+  if (!total) {
     tbody.innerHTML = `<tr><td colspan="6" style="color: var(--text-muted); padding: 24px 20px;">No free trial sessions yet</td></tr>`;
+    renderPaginationBar('freeLogsPagination', 0, 1, state.pageSize, 'setFreeLogsPage');
     return;
   }
 
-  tbody.innerHTML = state.freeLogs.map((f) => {
+  const start = (state.freeLogsPage - 1) * state.pageSize;
+  const pageItems = state.freeLogs.slice(start, start + state.pageSize);
+
+  tbody.innerHTML = pageItems.map((f) => {
     const inCooldown = f.cooldownUntil > now;
     const statusTag = inCooldown
       ? `<span class="tag tag-warning"><span class="status-dot warning"></span>${formatRemaining(f.cooldownUntil)}</span>`
@@ -400,6 +453,8 @@ function renderFreeLogs() {
       </tr>
     `;
   }).join('');
+
+  renderPaginationBar('freeLogsPagination', total, state.freeLogsPage, state.pageSize, 'setFreeLogsPage');
 }
 
 function renderCudySetup() {
@@ -587,6 +642,20 @@ document.getElementById('memberSearch').addEventListener('input', renderMembers)
 document.getElementById('memberFilter').addEventListener('change', renderMembers);
 document.getElementById('refreshSessionsBtn').addEventListener('click', () => {
   loadAll().then(() => showToast('Refreshed'));
+});
+document.getElementById('clearSessionLogsBtn').addEventListener('click', async () => {
+  if (!confirm('Clear all disconnected and expired session logs? Active sessions will stay online.')) return;
+  const res = await api('/api/admin/sessions/history', { method: 'DELETE' });
+  state.sessionsPage = 1;
+  showToast(`Cleared ${res.removed || 0} old log entries`);
+  loadAll();
+});
+document.getElementById('clearFreeLogsBtn').addEventListener('click', async () => {
+  if (!confirm('Clear all expired free trial logs? Active cooldowns will remain enforced.')) return;
+  const res = await api('/api/admin/free-logs/expired', { method: 'DELETE' });
+  state.freeLogsPage = 1;
+  showToast(`Cleared ${res.removed || 0} expired free logs`);
+  loadAll();
 });
 document.getElementById('globalRefreshBtn').addEventListener('click', () => {
   loadAll().then(() => showToast('Live data refreshed'));

@@ -91,7 +91,7 @@
       font-size: 14px;
       line-height: 20px;
       font-weight: 400;
-      overflow-x: hidden;
+      overflow-x: clip;
       -webkit-text-size-adjust: 100%;
       -webkit-font-smoothing: antialiased;
     }
@@ -309,10 +309,37 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      position: sticky;
+      position: fixed;
       top: 0;
-      height: 100vh;
-      height: 100dvh;
+      left: 0;
+      bottom: 0;
+      width: 252px;
+      overflow-y: auto;
+      z-index: 20;
+    }
+
+    .app-shell {
+      display: block;
+      padding-left: 252px;
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+
+    .pagination-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 20px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .pagination-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .sidebar-brand {
@@ -852,13 +879,9 @@
     }
 
     @media (max-width: 1024px) {
-      .app-shell { grid-template-columns: 1fr; }
+      .app-shell { padding-left: 0; }
       .mobile-menu-btn, .sidebar-close-btn { display: inline-flex; }
       .sidebar {
-        position: fixed;
-        top: 0;
-        left: 0;
-        bottom: 0;
         width: 268px;
         z-index: 40;
         transform: translateX(-100%);
@@ -1155,7 +1178,10 @@
                 <div class="card-title">Session log</div>
                 <div class="card-sub">Active and recent connections from Captive Portal and Cudy RADIUS</div>
               </div>
-              <button type="button" class="btn btn-secondary btn-sm" id="refreshSessionsBtn">Refresh</button>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <button type="button" class="btn btn-secondary btn-sm" id="clearSessionLogsBtn">Clear history</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="refreshSessionsBtn">Refresh</button>
+              </div>
             </div>
             <div class="table-scroll">
               <table>
@@ -1174,6 +1200,7 @@
                 <tbody id="sessionsTableBody"></tbody>
               </table>
             </div>
+            <div class="pagination-bar" id="sessionsPagination"></div>
           </div>
         </section>
 
@@ -1185,6 +1212,7 @@
                 <div class="card-title">Free trial &amp; cooldown tracker</div>
                 <div class="card-sub">Reset a cooldown entry to let a phone claim free WiFi early</div>
               </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="clearFreeLogsBtn">Clear expired</button>
             </div>
             <div class="table-scroll">
               <table>
@@ -1201,6 +1229,7 @@
                 <tbody id="freeLogsTableBody"></tbody>
               </table>
             </div>
+            <div class="pagination-bar" id="freeLogsPagination"></div>
           </div>
         </section>
 
@@ -1443,6 +1472,6 @@
 
   <div class="toast hidden" id="toast"></div>
 
-  <script src="/assets/admin.js?v=5"></script>
+  <script src="/assets/admin.js?v=6"></script>
 </body>
 </html>
