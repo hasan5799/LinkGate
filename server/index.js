@@ -358,6 +358,95 @@ app.get('/api/portal/session-info', (req, res) => {
 });
 
 // ==========================================
+// LAN CABLE AGENT API (Reports MAC + Live Bandwidth without touching Happy Family WiFi)
+// ==========================================
+
+app.post('/api/agent/lan-report', (req, res) => {
+  const state = db.getState();
+  const { secret, hostname, mac, ip, bytesIn, bytesOut, downBps, upBps } = req.body || {};
+
+  if (!secret || secret !== (state.settings.radiusSecret || 'linkgate-rad-2026')) {
+    return res.status(401).json({ error: 'Invalid secret' });
+  }
+
+  const cleanMac = db.normalizeMac(mac || '');
+  if (!cleanMac) {
+    return res.status(400).json({ error: 'MAC address required' });
+  }
+
+  const cleanIp = ip ? String(ip).trim() : 'LAN';
+  const deviceLabel = (hostname || '').trim() || `LAN-${cleanMac.slice(-5).replace(/:/g, '')}`;
+  const lanId = `LAN-${cleanMac.slice(-5).replace(/:/g, '')}`;
+  const now = Date.now();
+
+  // 1. Auto-register LAN device as Family · Lifetime member if not already in members
+  let member = state.members.find((m) => db.normalizeMac(m.boundMac) === cleanMac || m.phone === lanId);
+  if (!member) {
+    member = {
+      id: 'mem_' + crypto.randomBytes(6).toString('hex'),
+      phone: lanId,
+      name: `${deviceLabel} (LAN)`,
+      category: 'lan',
+      isLifetime: true,
+      expiresAt: null,
+      boundMac: cleanMac,
+      boundDeviceId: null,
+      enabled: true,
+      createdAt: now,
+      lastLoginAt: now,
+      notes: 'Auto-detected via LAN Agent',
+    };
+    state.members.unshift(member);
+  } else {
+    member.lastLoginAt = now;
+  }
+
+  // 2. Update or create active LAN session
+  const sessionId = `lan-${cleanMac.replace(/:/g, '')}`;
+  let session = state.sessions.find((s) => s.sessionId === sessionId && s.status === 'active');
+  if (!session) {
+    session = {
+      id: 'ses_' + crypto.randomBytes(6).toString('hex'),
+      sessionId,
+      phone: member.phone,
+      name: member.name,
+      mac: cleanMac,
+      ip: cleanIp,
+      type: 'lan',
+      startedAt: now,
+      expiresAt: null,
+      status: 'active',
+      source: 'lan-agent',
+      bytesIn: Number(bytesIn || 0),
+      bytesOut: Number(bytesOut || 0),
+      downBps: Number(downBps || 0),
+      upBps: Number(upBps || 0),
+      lastSeenAt: now,
+    };
+    state.sessions.unshift(session);
+    state.sessions = state.sessions.slice(0, 200);
+    state.activityLog.push({ ts: now, type: 'family' });
+    state.activityLog = state.activityLog.slice(-500);
+    db.save();
+  } else {
+    session.ip = cleanIp;
+    session.lastSeenAt = now;
+    if (typeof downBps === 'number') session.downBps = downBps;
+    if (typeof upBps === 'number') session.upBps = upBps;
+    db.recordAccountingUsage({
+      phone: member.phone,
+      mac: cleanMac,
+      sessionId,
+      bytesIn: Number(bytesIn || 0),
+      bytesOut: Number(bytesOut || 0),
+    });
+    db.save();
+  }
+
+  res.json({ ok: true, memberId: member.id, phone: member.phone });
+});
+
+// ==========================================
 // ADMIN AUTH API
 // ==========================================
 
@@ -689,6 +778,14 @@ if (!process.env.VERCEL) {
     const now = Date.now();
     let changed = false;
     for (const s of state.sessions) {
+      if (s.status === 'active' && s.source === 'lan-agent' && s.lastSeenAt && now - s.lastSeenAt > 90000) {
+        s.status = 'disconnected';
+        s.disconnectedAt = now;
+        s.downBps = 0;
+        s.upBps = 0;
+        changed = true;
+        continue;
+      }
       if (s.status === 'active' && s.expiresAt && s.expiresAt <= now) {
         s.status = 'expired';
         s.disconnectedAt = now;
