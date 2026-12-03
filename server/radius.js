@@ -245,14 +245,18 @@ function handleAccessRequest(pkt, rawMsg, rinfo, socket) {
   if (decision && decision.accept) {
     runtimeStatus.totalAccepts += 1;
     const strictTimeout = Math.max(5, Math.floor(decision.timeout));
+    const isFreeSession = mode === 'free' || rawUser.startsWith('free:');
     const attrs = [
       encodeAttrUInt32(ATTR_SESSION_TIMEOUT, strictTimeout),
-      encodeAttrUInt32(ATTR_IDLE_TIMEOUT, Math.min(strictTimeout, 1800)),
       encodeAttrUInt32(ATTR_TERMINATION_ACTION, 0),
       encodeAttrUInt32(ATTR_ACCT_INTERIM_INTERVAL, 30),
       encodeWisprTerminateTime(strictTimeout),
       encodeAttrString(ATTR_REPLY_MESSAGE, decision.message),
     ];
+    // Only apply Idle-Timeout to Free sessions; keep Members authorized across WiFi off/on & trips outside
+    if (isFreeSession) {
+      attrs.push(encodeAttrUInt32(ATTR_IDLE_TIMEOUT, Math.min(strictTimeout, 1800)));
+    }
     const resp = buildRadiusResponse(CODE_ACCESS_ACCEPT, pkt.identifier, pkt.authenticator, secret, attrs);
     socket.send(resp, rinfo.port, rinfo.address, (err, bytes) => {
       console.log(
