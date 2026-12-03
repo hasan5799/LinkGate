@@ -463,21 +463,29 @@ app.get('/api/admin/members', requireAdmin, (req, res) => {
 });
 
 app.post('/api/admin/members', requireAdmin, (req, res) => {
-  const { phone, name, category, durationMonths, isLifetime, customExpiry, notes } = req.body || {};
-  const cleanPhone = db.normalizePhone(phone);
+  const { phone, name, category, durationMonths, isLifetime, customExpiry, notes, mac } = req.body || {};
+  const isLan = category === 'lan';
+  let cleanPhone = db.normalizePhone(phone);
+  const cleanMac = db.normalizeMac(mac || '');
 
-  if (!cleanPhone || cleanPhone.length < 6) {
+  if (isLan && !cleanPhone) {
+    // Allow adding a LAN Cable Family device by MAC or name even without a phone number
+    cleanPhone = cleanMac ? `LAN-${cleanMac.slice(-5).replace(/:/g, '')}` : `LAN-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+  }
+
+  if (!isLan && (!cleanPhone || cleanPhone.length < 6)) {
     return res.status(400).json({ error: 'Valid phone number is required' });
   }
 
   const state = db.getState();
   if (state.members.some((m) => m.phone === cleanPhone)) {
-    return res.status(409).json({ error: 'This phone number is already registered' });
+    return res.status(409).json({ error: 'This phone number or LAN ID is already registered' });
   }
 
   const now = Date.now();
   let expiresAt = null;
-  const lifetime = Boolean(isLifetime);
+  // LAN Cable devices default to Lifetime automatically
+  const lifetime = isLan ? (isLifetime !== false) : Boolean(isLifetime);
 
   if (!lifetime) {
     if (customExpiry) {
@@ -493,10 +501,12 @@ app.post('/api/admin/members', requireAdmin, (req, res) => {
   const member = {
     id: 'mem_' + crypto.randomBytes(6).toString('hex'),
     phone: cleanPhone,
-    name: (name || '').trim() || cleanPhone,
-    category: category === 'family' ? 'family' : 'paid',
+    name: (name || '').trim() || (isLan ? 'LAN Family Device' : cleanPhone),
+    category: isLan ? 'lan' : category === 'family' ? 'family' : 'paid',
     isLifetime: lifetime,
     expiresAt,
+    boundMac: cleanMac || null,
+    boundDeviceId: null,
     enabled: true,
     createdAt: now,
     lastLoginAt: null,
@@ -529,7 +539,7 @@ app.patch('/api/admin/members/:id', requireAdmin, (req, res) => {
     member.phone = cleanPhone;
   }
   if (typeof name === 'string') member.name = name.trim() || member.phone;
-  if (category === 'paid' || category === 'family') member.category = category;
+  if (category === 'paid' || category === 'family' || category === 'lan') member.category = category;
   if (typeof enabled === 'boolean') member.enabled = enabled;
   if (typeof notes === 'string') member.notes = notes.trim();
   if (resetDeviceLock === true) {

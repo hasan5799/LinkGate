@@ -32,6 +32,14 @@ function formatBytes(bytes) {
   return `${(b / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
+function formatBps(bps) {
+  const n = Number(bps || 0);
+  if (n <= 0) return '';
+  if (n < 1000) return `${n} bps`;
+  if (n < 1000 * 1000) return `${(n / 1000).toFixed(0)} Kbps`;
+  return `${(n / (1000 * 1000)).toFixed(1)} Mbps`;
+}
+
 function showToast(message) {
   const el = document.getElementById('toast');
   el.textContent = message;
@@ -261,7 +269,8 @@ function renderMembers() {
     if (filter === 'active') return m.enabled && !isExpired;
     if (filter === 'expired') return isExpired;
     if (filter === 'lifetime') return m.isLifetime;
-    if (filter === 'family') return m.category === 'family';
+    if (filter === 'family') return m.category === 'family' || m.category === 'lan';
+    if (filter === 'lan') return m.category === 'lan';
     return true;
   });
 
@@ -289,11 +298,14 @@ function renderMembers() {
       ? `<span class="mono" style="color: var(--accent);">Lifetime</span>`
       : `<span class="mono">${formatDate(m.expiresAt)}</span> <span style="color: var(--text-muted); font-size: 12px;">(${formatRemaining(m.expiresAt)})</span>`;
 
+    const catLabel = m.category === 'lan' ? 'LAN · Family' : m.category === 'family' ? 'Family' : 'Paid';
+    const catClass = m.category === 'lan' ? 'tag tag-accent' : 'tag';
+
     return `
       <tr>
         <td class="mono">${escapeHtml(m.phone)}</td>
         <td>${escapeHtml(m.name)}</td>
-        <td><span class="tag">${m.category === 'family' ? 'Family' : 'Paid'}</span></td>
+        <td><span class="${catClass}">${catLabel}</span></td>
         <td>${deviceText}</td>
         <td>${validityText}</td>
         <td>${statusTag}</td>
@@ -362,13 +374,14 @@ function renderSessions() {
       ? `<span class="tag tag-positive"><span class="status-dot online"></span>Active</span>`
       : `<span class="tag">${escapeHtml(s.status)}</span>`;
     const usedBytes = Number(s.bytesIn || 0) + Number(s.bytesOut || 0);
+    const speedStr = active && s.downBps ? formatBps(s.downBps) : '';
 
     return `
       <tr>
         <td class="mono">${escapeHtml(s.phone)}</td>
-        <td><span class="tag ${s.type === 'free' ? 'tag-accent' : ''}">${escapeHtml(s.type)}</span></td>
+        <td><span class="tag ${s.type === 'free' || s.type === 'lan' ? 'tag-accent' : ''}">${s.type === 'lan' ? 'LAN · Family' : escapeHtml(s.type)}</span></td>
         <td class="mono" style="color: var(--text-secondary);">${escapeHtml(s.mac)} / ${escapeHtml(s.ip)}</td>
-        <td class="mono">${usedBytes > 0 ? formatBytes(usedBytes) : '—'}</td>
+        <td class="mono">${usedBytes > 0 ? formatBytes(usedBytes) : '—'}${speedStr ? ` <span style="color: var(--accent); font-size: 11px;">(${speedStr})</span>` : ''}</td>
         <td class="mono" style="color: var(--text-secondary);">${formatDateTime(s.startedAt)}</td>
         <td class="mono">${s.expiresAt ? formatDateTime(s.expiresAt) : 'Lifetime'}</td>
         <td>${statusTag}</td>
@@ -706,10 +719,33 @@ document.getElementById('settingsForm').addEventListener('submit', async (e) => 
   }
 });
 
+function syncAddCategoryUI() {
+  const isLan = document.getElementById('mCategory').value === 'lan';
+  document.getElementById('mMacWrap').classList.toggle('hidden', !isLan);
+  document.getElementById('mPhone').required = !isLan;
+  document.getElementById('mPhoneLabel').textContent = isLan ? 'Phone number (optional for LAN)' : 'Phone number';
+  if (isLan) {
+    // Auto-select Lifetime for LAN Cable Family members
+    state.selectedLifetime = true;
+    state.selectedDurationMonths = null;
+    document.querySelectorAll('#durationPresets .preset-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.lifetime === 'true');
+    });
+  }
+}
+
+document.getElementById('mCategory').addEventListener('change', syncAddCategoryUI);
+
 // Add Member Modal
 function openModal() {
   document.getElementById('addMemberError').classList.add('hidden');
   document.getElementById('addMemberForm').reset();
+  state.selectedLifetime = false;
+  state.selectedDurationMonths = 1;
+  document.querySelectorAll('#durationPresets .preset-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.months === '1');
+  });
+  syncAddCategoryUI();
   document.getElementById('addMemberModal').classList.remove('hidden');
   document.getElementById('mPhone').focus();
 }
@@ -749,6 +785,7 @@ document.getElementById('addMemberForm').addEventListener('submit', async (e) =>
         phone: document.getElementById('mPhone').value.trim(),
         name: document.getElementById('mName').value.trim(),
         category: document.getElementById('mCategory').value,
+        mac: document.getElementById('mMac').value.trim(),
         isLifetime: state.selectedLifetime,
         durationMonths: state.selectedDurationMonths || 1,
       }),

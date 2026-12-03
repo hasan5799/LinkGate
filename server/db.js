@@ -515,11 +515,16 @@ function recordAccountingUsage({ phone, mac, sessionId, bytesIn = 0, bytesOut = 
   const prevOut = session ? Number(session.bytesOut || 0) : 0;
   const deltaIn = Math.max(0, bytesIn - prevIn);
   const deltaOut = Math.max(0, bytesOut - prevOut);
+  const now = Date.now();
 
   if (session) {
     if (sessionId && (!session.sessionId || session.sessionId.startsWith('ses-') || session.sessionId.startsWith('free-'))) {
       session.sessionId = sessionId;
     }
+    const elapsedSec = session.lastAcctAt ? Math.max(1, (now - session.lastAcctAt) / 1000) : 30;
+    session.downBps = Math.round((deltaOut * 8) / elapsedSec);
+    session.upBps = Math.round((deltaIn * 8) / elapsedSec);
+    session.lastAcctAt = now;
     session.bytesIn = Math.max(prevIn, bytesIn);
     session.bytesOut = Math.max(prevOut, bytesOut);
   }

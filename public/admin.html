@@ -1147,6 +1147,7 @@
                   <option value="expired">Expired</option>
                   <option value="lifetime">Lifetime</option>
                   <option value="family">Family</option>
+                  <option value="lan">LAN cable</option>
                 </select>
               </div>
               <button type="button" class="btn btn-primary btn-sm" id="addMemberTableBtn">Add member</button>
@@ -1190,7 +1191,7 @@
                     <th>Phone</th>
                     <th>Type</th>
                     <th>MAC / IP</th>
-                    <th>Data used</th>
+                    <th>Data / Speed</th>
                     <th>Started</th>
                     <th>Expires</th>
                     <th>Status</th>
@@ -1380,19 +1381,24 @@
       <form id="addMemberForm">
         <div class="modal-body">
           <div class="field">
-            <label class="label" for="mPhone">Phone number</label>
+            <label class="label" for="mCategory">Category</label>
+            <select id="mCategory" class="select">
+              <option value="paid">Paid user (WiFi)</option>
+              <option value="family">Family member (WiFi)</option>
+              <option value="lan">LAN Cable (Family · Lifetime)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="label" for="mPhone" id="mPhoneLabel">Phone number</label>
             <input id="mPhone" class="input mono" type="tel" placeholder="017XXXXXXXX" required />
+          </div>
+          <div class="field hidden" id="mMacWrap">
+            <label class="label" for="mMac">LAN device MAC address (optional)</label>
+            <input id="mMac" class="input mono" type="text" placeholder="AA:BB:CC:DD:EE:FF" />
           </div>
           <div class="field">
             <label class="label" for="mName">Member name or label</label>
-            <input id="mName" class="input" type="text" placeholder="e.g. Rahim - Room 2 or Amma" />
-          </div>
-          <div class="field">
-            <label class="label" for="mCategory">Category</label>
-            <select id="mCategory" class="select">
-              <option value="paid">Paid user</option>
-              <option value="family">Family member</option>
-            </select>
+            <input id="mName" class="input" type="text" placeholder="e.g. Rahim - Room 2 or Main PC (LAN)" />
           </div>
           <div class="field">
             <label class="label">Validity period</label>
@@ -1437,8 +1443,9 @@
           <div class="field">
             <label class="label" for="eCategory">Category</label>
             <select id="eCategory" class="select">
-              <option value="paid">Paid user</option>
-              <option value="family">Family member</option>
+              <option value="paid">Paid user (WiFi)</option>
+              <option value="family">Family member (WiFi)</option>
+              <option value="lan">LAN Cable (Family)</option>
             </select>
           </div>
           <div class="field">
@@ -1472,6 +1479,6 @@
 
   <div class="toast hidden" id="toast"></div>
 
-  <script src="/assets/admin.js?v=6"></script>
+  <script src="/assets/admin.js?v=7"></script>
 </body>
 </html>
